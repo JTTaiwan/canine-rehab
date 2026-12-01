@@ -1,0 +1,27 @@
+[
+  {
+    "id": "palpation.greater_trochanter",
+    "names": { "zh_TW": "大轉子觸診點", "en": "Greater trochanter (palpation)" },
+    "owner_summary": { "zh_TW": "大轉子是股骨上端外側的骨頭突起，從體表就摸得到，是找髖關節位置的好地標。" },
+    "target": { "ref": "bone.femur", "landmark": "greater_trochanter" },
+    "how_to_locate": { "zh_TW": "狗狗站著時，手掌貼著大腿外側，從屁股往下慢慢摸，大約在大腿上段會摸到一個硬硬的骨頭突起。左右兩邊都摸看看，感覺一下位置是否相近。" },
+    "dog_position": "standing",
+    "audience": "owner",
+    "safety_note": { "zh_TW": "只用輕柔的力道認識位置，不要按壓或推動。狗狗如果閃躲、回頭或發出聲音就停止，並告訴獸醫。" },
+    "keypoints": [
+      { "model": "superanimal_quadruped", "name": "back_left_thai", "side": "left", "verified": false }
+    ],
+    "display": {
+      "layer": "surface",
+      "svg_ids": { "lateral": ["p-greater-trochanter-lat"] },
+      "marker": { "lateral": { "x": 0.78, "y": 0.42 } },
+      "color_token": "palpation",
+      "image_license": "self_drawn"
+    },
+    "citations": [
+      { "source": "src.miller_2013", "locator": "頁碼待補", "supports": ["target"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28", "notes": "how_to_locate 是一般說法，需請獸醫確認飼主自行觸摸是否合適。" },
+    "tags": ["hindlimb", "shiba_sample"]
+  }
+]

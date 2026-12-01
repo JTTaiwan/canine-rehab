@@ -1,0 +1,37 @@
+[
+  {
+    "id": "src.miller_2013",
+    "type": "textbook",
+    "citation": "Evans HE, de Lahunta A. Miller's Anatomy of the Dog. 4th ed. St. Louis, MO: Elsevier Saunders; 2013.",
+    "isbn": "978-1-4377-0812-7",
+    "access": "library",
+    "verified": false,
+    "notes": "犬解剖標準教科書。圖片受版權保護，只能參考文字內容改寫，不可複製圖。待本人到圖書館核對頁碼後改成 verified: true。"
+  },
+  {
+    "id": "src.jaegger_2002",
+    "type": "journal_article",
+    "citation": "Jaegger G, Marcellin-Little DJ, Levine D. Reliability of goniometry in Labrador Retrievers. Am J Vet Res. 2002;63(7):979-986.",
+    "doi": "10.2460/ajvr.2002.63.979",
+    "access": "unknown",
+    "verified": false,
+    "notes": "健康拉布拉多的四肢關節量角器數值，常被當成犬關節活動角度的參考值。不是柴犬資料。"
+  },
+  {
+    "id": "src.singleton_1969",
+    "type": "journal_article",
+    "citation": "Singleton WB. The surgical correction of stifle deformities in the dog. J Small Anim Pract. 1969;10(2):59-69.",
+    "doi": "10.1111/j.1748-5827.1969.tb04021.x",
+    "access": "library",
+    "verified": false,
+    "notes": "膝蓋骨脫位一到四級分級的常見出處。"
+  },
+  {
+    "id": "src.bound_2009",
+    "type": "journal_article",
+    "citation": "Bound N, Zakai D, Butterworth SJ, Pead M. The prevalence of canine patellar luxation in three centres. Vet Comp Orthop Traumatol. 2009;22(1):32-37.",
+    "access": "unknown",
+    "verified": false,
+    "notes": "英國三家轉診中心的膝蓋骨脫位盛行率，小型犬較多、內側脫位為主。未直接涵蓋柴犬。"
+  }
+]

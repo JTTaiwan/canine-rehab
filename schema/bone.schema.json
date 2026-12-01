@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/bone.schema.json",
+  "title": "骨骼",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/base" }],
+  "required": ["region", "laterality", "display"],
+  "properties": {
+    "id": { "pattern": "^bone\\." },
+    "region": { "$ref": "common.schema.json#/$defs/region" },
+    "laterality": { "$ref": "common.schema.json#/$defs/laterality" },
+    "bone_type": { "enum": ["long", "short", "flat", "irregular", "sesamoid"] },
+    "part_of": { "description": "所屬的較大結構，例如髕骨可不填，髂骨填 bone.os_coxae。", "$ref": "common.schema.json#/$defs/ref" },
+    "landmarks": {
+      "description": "骨上的重要標記（例如大轉子）。肌肉起止點會引用這裡的 key。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "names"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "names": { "$ref": "common.schema.json#/$defs/names" },
+          "palpable": { "description": "飼主或專業人員能否從體表摸到。", "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "display": { "$ref": "common.schema.json#/$defs/display" }
+  },
+  "unevaluatedProperties": false
+}

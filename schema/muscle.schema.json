@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/muscle.schema.json",
+  "title": "肌肉",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/base" }],
+  "required": ["region", "laterality", "origin", "insertion", "actions", "innervation", "display"],
+  "$defs": {
+    "attachment": {
+      "description": "附著點：指向骨骼 id，可再指定該骨的 landmark key。",
+      "type": "object",
+      "required": ["bone"],
+      "properties": {
+        "bone": { "$ref": "common.schema.json#/$defs/ref" },
+        "landmark": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "description": { "$ref": "common.schema.json#/$defs/text" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "id": { "pattern": "^muscle\\." },
+    "region": { "$ref": "common.schema.json#/$defs/region" },
+    "laterality": { "$ref": "common.schema.json#/$defs/laterality" },
+    "muscle_group": { "description": "例如 gluteal、quadriceps、hamstring。", "type": "string" },
+    "parent": { "description": "若為某肌群的一頭（例如股直肌屬於股四頭肌），填母肌 id。", "$ref": "common.schema.json#/$defs/ref" },
+    "origin": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/attachment" } },
+    "insertion": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/attachment" } },
+    "actions": {
+      "description": "作用。對關節的作用寫成 joint + movement，方便和關節活動角度、步態指標串起來。關節端不另存肌肉清單，由程式反查。",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["movement"],
+        "properties": {
+          "joint": { "$ref": "common.schema.json#/$defs/ref" },
+          "movement": { "enum": ["flexion", "extension", "abduction", "adduction", "internal_rotation", "external_rotation", "stabilization", "other"] },
+          "primary": { "description": "是否為主要作用。", "type": "boolean" },
+          "description": { "$ref": "common.schema.json#/$defs/text" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "innervation": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["nerve"],
+        "properties": {
+          "nerve": { "$ref": "common.schema.json#/$defs/names" },
+          "spinal_segments": { "description": "脊髓節段，例如 L6–S1。", "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fiber_type_note": { "$ref": "common.schema.json#/$defs/text" },
+    "display": { "$ref": "common.schema.json#/$defs/display" }
+  },
+  "unevaluatedProperties": false
+}

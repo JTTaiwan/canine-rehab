@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/source.schema.json",
+  "title": "文獻出處",
+  "type": "object",
+  "required": ["id", "type", "citation", "verified"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/source_ref" },
+    "type": { "enum": ["textbook", "journal_article", "registry", "guideline", "website", "other"] },
+    "citation": { "description": "完整書目，格式採 AMA 或 APA 擇一後全庫統一。", "type": "string" },
+    "doi": { "type": "string" },
+    "url": { "type": "string", "format": "uri" },
+    "isbn": { "type": "string" },
+    "access": { "enum": ["open_access", "library", "purchased", "unknown"] },
+    "verified": { "description": "是否有人親自查到原文確認書目正確。AI 給的書目一律先填 false。", "type": "boolean" },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": false
+}

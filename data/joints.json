@@ -1,0 +1,48 @@
+[
+  {
+    "id": "joint.coxofemoral",
+    "names": { "zh_TW": "髖關節", "en": "Hip joint", "latin": "Articulatio coxae", "aliases": ["股髖關節"] },
+    "owner_summary": { "zh_TW": "髖關節是股骨頭卡進骨盆髖臼形成的球窩關節，可以前後擺動，也能向外張開和旋轉。後腳的推力從這裡傳到身體。" },
+    "region": "pelvic_limb",
+    "laterality": "bilateral",
+    "articulating_bones": ["bone.os_coxae", "bone.femur"],
+    "joint_type": "ball_and_socket",
+    "ligaments": [
+      { "names": { "zh_TW": "股骨頭韌帶", "en": "Ligament of the head of the femur", "latin": "Ligamentum capitis ossis femoris" }, "function": { "zh_TW": "連接股骨頭和髖臼，協助穩定關節。" } }
+    ],
+    "range_of_motion": [
+      {
+        "movement": "flexion", "unit": "deg", "mean": 50, "sd": 2, "angle_convention": "included_angle",
+        "population": { "breed": "labrador_retriever", "n": 16, "condition": "healthy, awake" },
+        "method": "塑膠量角器，側臥", "source": "src.jaegger_2002", "applies_to_shiba": "extrapolated"
+      },
+      {
+        "movement": "extension", "unit": "deg", "mean": 162, "sd": 3, "angle_convention": "included_angle",
+        "population": { "breed": "labrador_retriever", "n": 16, "condition": "healthy, awake" },
+        "method": "塑膠量角器，側臥", "source": "src.jaegger_2002", "applies_to_shiba": "extrapolated"
+      }
+    ],
+    "gait": {
+      "angle_keypoints": {
+        "proximal": { "model": "superanimal_quadruped", "name": "back_end", "side": "midline", "verified": false },
+        "vertex": { "model": "superanimal_quadruped", "name": "back_left_thai", "side": "left", "verified": false },
+        "distal": { "model": "superanimal_quadruped", "name": "back_left_knee", "side": "left", "verified": false }
+      },
+      "required_view": "lateral",
+      "notes": { "zh_TW": "影片算出的是 2D 投影角度，和量角器量的被動活動角度不同，不能直接比對文獻數值，只能自己跟自己比趨勢。關鍵點名稱需用實際模型輸出確認。" }
+    },
+    "display": {
+      "layer": "skeleton",
+      "svg_ids": { "lateral": ["j-hip-lat"] },
+      "z_order": 12,
+      "color_token": "joint",
+      "image_license": "self_drawn"
+    },
+    "citations": [
+      { "source": "src.miller_2013", "locator": "第 5 章 Arthrology 頁碼待補", "supports": ["articulating_bones", "joint_type", "ligaments"] },
+      { "source": "src.jaegger_2002", "locator": "Table（數值待核對原文）", "supports": ["range_of_motion"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28", "notes": "活動角度為 Claude 依記憶填寫，必須逐一對照原文表格。人數 n 也要核對。" },
+    "tags": ["hindlimb", "shiba_sample"]
+  }
+]
