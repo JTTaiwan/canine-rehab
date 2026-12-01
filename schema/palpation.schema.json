@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/palpation.schema.json",
+  "title": "觸診點",
+  "description": "體表可摸到的解剖標記。解剖網頁用來做「找找看」互動；步態分析用來說明關鍵點對應的位置。不寫手法治療步驟。",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/base"
+    }
+  ],
+  "required": [
+    "target",
+    "how_to_locate",
+    "audience",
+    "display"
+  ],
+  "properties": {
+    "id": {
+      "pattern": "^palpation\\."
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "ref"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "common.schema.json#/$defs/ref"
+        },
+        "landmark": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "how_to_locate": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "dog_position": {
+      "enum": [
+        "standing",
+        "lateral_recumbency",
+        "sternal_recumbency",
+        "any"
+      ]
+    },
+    "audience": {
+      "description": "owner：飼主可自行輕觸認識；professional：只在專業人員內容中出現。",
+      "enum": [
+        "owner",
+        "professional"
+      ]
+    },
+    "safety_note": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "keypoints": {
+      "description": "此觸診點大致對應的姿態估計關鍵點。",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/keypoint"
+      }
+    },
+    "display": {
+      "$ref": "common.schema.json#/$defs/display"
+    }
+  },
+  "unevaluatedProperties": false
+}

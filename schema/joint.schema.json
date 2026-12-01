@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/joint.schema.json",
+  "title": "關節",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/base" }],
+  "required": ["region", "laterality", "articulating_bones", "joint_type", "range_of_motion"],
+  "properties": {
+    "id": { "pattern": "^joint\\." },
+    "region": { "$ref": "common.schema.json#/$defs/region" },
+    "laterality": { "$ref": "common.schema.json#/$defs/laterality" },
+    "articulating_bones": { "type": "array", "minItems": 2, "items": { "$ref": "common.schema.json#/$defs/ref" } },
+    "joint_type": { "enum": ["ball_and_socket", "hinge", "condylar", "pivot", "plane", "saddle", "composite", "fibrous", "cartilaginous"] },
+    "ligaments": {
+      "description": "主要韌帶。之後若要獨立成實體再拆。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["names"],
+        "properties": {
+          "names": { "$ref": "common.schema.json#/$defs/names" },
+          "function": { "$ref": "common.schema.json#/$defs/text" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "range_of_motion": {
+      "description": "活動角度。一定要寫族群（品種、體重、人數）和量法，因為不同研究量法不同，數字不能混用。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["movement", "unit", "population", "method", "source"],
+        "properties": {
+          "movement": { "enum": ["flexion", "extension", "abduction", "adduction", "internal_rotation", "external_rotation"] },
+          "unit": { "const": "deg" },
+          "mean": { "type": "number" },
+          "sd": { "type": "number" },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "angle_convention": {
+            "description": "角度定義。例如 included_angle：兩骨段夾角（完全伸直接近 180°）。",
+            "enum": ["included_angle", "from_neutral"]
+          },
+          "population": {
+            "type": "object",
+            "required": ["breed"],
+            "properties": {
+              "breed": { "type": "string" },
+              "n": { "type": "integer" },
+              "condition": { "description": "例如 healthy、sedated、awake。", "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "method": { "description": "例如：塑膠量角器、清醒、側臥。", "type": "string" },
+          "source": { "$ref": "common.schema.json#/$defs/source_ref" },
+          "applies_to_shiba": {
+            "description": "直接量自柴犬為 measured；從其他品種借用為 extrapolated（前端要標示）。",
+            "enum": ["measured", "extrapolated", "unknown"]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "gait": {
+      "description": "給步態分析用：怎麼從關鍵點算這個關節的角度。vertex 是頂點。",
+      "type": "object",
+      "properties": {
+        "angle_keypoints": {
+          "type": "object",
+          "required": ["proximal", "vertex", "distal"],
+          "properties": {
+            "proximal": { "$ref": "common.schema.json#/$defs/keypoint" },
+            "vertex": { "$ref": "common.schema.json#/$defs/keypoint" },
+            "distal": { "$ref": "common.schema.json#/$defs/keypoint" }
+          },
+          "additionalProperties": false
+        },
+        "required_view": { "$ref": "common.schema.json#/$defs/view" },
+        "notes": { "$ref": "common.schema.json#/$defs/text" }
+      },
+      "additionalProperties": false
+    },
+    "display": { "$ref": "common.schema.json#/$defs/display" }
+  },
+  "unevaluatedProperties": false
+}

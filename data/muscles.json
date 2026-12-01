@@ -1,0 +1,35 @@
+[
+  {
+    "id": "muscle.gluteus_medius",
+    "names": { "zh_TW": "臀中肌", "en": "Middle gluteal muscle", "latin": "Musculus gluteus medius" },
+    "owner_summary": { "zh_TW": "臀中肌是屁股上方最大塊的肌肉，從骨盆連到大腿骨上端。它負責把後腳往後蹬，是走路、跑步和上樓時主要的推進肌肉之一。" },
+    "region": "pelvic_limb",
+    "laterality": "bilateral",
+    "muscle_group": "gluteal",
+    "origin": [
+      { "bone": "bone.os_coxae", "landmark": "gluteal_surface_ilium", "description": { "zh_TW": "髂骨臀面與髂嵴", "en": "Gluteal surface and crest of the ilium" } }
+    ],
+    "insertion": [
+      { "bone": "bone.femur", "landmark": "greater_trochanter", "description": { "zh_TW": "股骨大轉子", "en": "Greater trochanter of the femur" } }
+    ],
+    "actions": [
+      { "joint": "joint.coxofemoral", "movement": "extension", "primary": true, "description": { "zh_TW": "伸展髖關節（把後腳往後推）" } },
+      { "joint": "joint.coxofemoral", "movement": "abduction", "primary": false, "description": { "zh_TW": "把後腳向外張開" } }
+    ],
+    "innervation": [
+      { "nerve": { "zh_TW": "臀前神經", "en": "Cranial gluteal nerve", "latin": "Nervus gluteus cranialis" }, "spinal_segments": "L6–S1（待核對）" }
+    ],
+    "display": {
+      "layer": "superficial_muscle",
+      "svg_ids": { "lateral": ["m-gluteus-medius-lat"], "dorsal": ["m-gluteus-medius-dor"] },
+      "z_order": 20,
+      "color_token": "muscle_gluteal",
+      "image_license": "self_drawn"
+    },
+    "citations": [
+      { "source": "src.miller_2013", "locator": "第 6 章 The Muscular System（後肢肌）頁碼待補", "supports": ["origin", "insertion", "actions", "innervation"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28", "notes": "脊髓節段各書寫法不一，核對時以 Miller 為準。" },
+    "tags": ["hindlimb", "shiba_sample"]
+  }
+]

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "condition.medial_patellar_luxation",
+    "names": { "zh_TW": "膝蓋骨內側脫位", "en": "Medial patellar luxation", "latin": "Luxatio patellae medialis", "aliases": ["膝蓋骨脫臼", "MPL"] },
+    "owner_summary": { "zh_TW": "膝蓋骨平常在股骨前方的溝槽裡滑動。膝蓋骨脫位是指它滑出溝槽，往內側跑掉的情況最常見，小型犬較常見。是否脫位、脫位到什麼程度，要由獸醫觸診與檢查判定。" },
+    "category": "developmental",
+    "affected_structures": [
+      { "ref": "bone.patella", "role": "primary" },
+      { "ref": "bone.femur", "role": "primary", "description": { "zh_TW": "股骨滑車溝的深淺與形狀" } }
+    ],
+    "breed_predisposition": [
+      { "breed": "small_breeds", "evidence": "registry_data", "source": "src.bound_2009", "note": { "zh_TW": "研究以小型犬為主，柴犬的專屬數據仍待查。" } }
+    ],
+    "grading_systems": [
+      {
+        "names": { "zh_TW": "膝蓋骨脫位分級（一到四級）", "en": "Patellar luxation grading (I–IV)" },
+        "grades": [
+          { "grade": "I", "description": { "zh_TW": "可用手推出溝槽，但放手後會自己回去。" } },
+          { "grade": "II", "description": { "zh_TW": "彎膝或用手推時會脫出，脫出後要等伸直或用手才會回去。" } },
+          { "grade": "III", "description": { "zh_TW": "大部分時間停在溝槽外，可以用手推回，但很快又脫出。" } },
+          { "grade": "IV", "description": { "zh_TW": "一直在溝槽外，用手也推不回去。" } }
+        ],
+        "source": "src.singleton_1969"
+      }
+    ],
+    "owner_observations": [
+      { "zh_TW": "走路或跑步時，可能偶爾看到一隻後腳突然縮起來跳幾步，之後又恢復正常。" },
+      { "zh_TW": "可能看到狗狗停下來伸展後腳，之後又正常走。" }
+    ],
+    "see_vet_when": [
+      { "zh_TW": "後腳完全不肯著地，或跛行持續超過一兩天。" },
+      { "zh_TW": "膝蓋明顯腫脹、碰到會痛，或狗狗突然不願意走路。" }
+    ],
+    "care_topics": [
+      { "zh_TW": "維持理想體重，減少膝關節負擔。" },
+      { "zh_TW": "居家地板防滑。" },
+      { "zh_TW": "運動與復健內容請依獸醫指示。" }
+    ],
+    "related_gait_metrics": ["gait_metric.pelvic_vertical_asymmetry"],
+    "related_palpation_points": [],
+    "disclaimer_key": "general_not_diagnosis",
+    "citations": [
+      { "source": "src.singleton_1969", "supports": ["grading_systems"] },
+      { "source": "src.bound_2009", "supports": ["breed_predisposition", "owner_summary"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28", "notes": "owner_observations 與 see_vet_when 尚無文獻出處，需補上獸醫衛教資料或請獸醫審。" },
+    "tags": ["hindlimb", "stifle", "shiba_sample"]
+  }
+]

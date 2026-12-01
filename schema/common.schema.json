@@ -1,0 +1,348 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/common.schema.json",
+  "title": "共用定義",
+  "description": "所有實體共用的欄位：識別碼、多語名稱、出處、審核狀態、圖層、步態對應。",
+  "$defs": {
+    "id": {
+      "description": "全域唯一識別碼，格式為「類別.英文蛇形命名」，例如 bone.femur。建立後不改名，改名請新建並把舊的標成 deprecated。",
+      "type": "string",
+      "pattern": "^(bone|muscle|joint|condition|palpation|gait_metric|src)\\.[a-z0-9_]+$"
+    },
+    "ref": {
+      "description": "指向另一筆資料的 id。驗證腳本會檢查對方存在。",
+      "type": "string",
+      "pattern": "^(bone|muscle|joint|condition|palpation|gait_metric)\\.[a-z0-9_]+$"
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^src\\.[a-z0-9_]+$"
+    },
+    "names": {
+      "description": "多語名稱。zh_TW 與 en 必填；latin 用 Nomina Anatomica Veterinaria 的拉丁名。",
+      "type": "object",
+      "required": [
+        "zh_TW",
+        "en"
+      ],
+      "properties": {
+        "zh_TW": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "latin": {
+          "type": "string"
+        },
+        "aliases": {
+          "description": "飼主常用說法或其他譯名，供搜尋用。",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "text": {
+      "description": "雙語文字。zh_TW 必填。",
+      "type": "object",
+      "required": [
+        "zh_TW"
+      ],
+      "properties": {
+        "zh_TW": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "citation": {
+      "description": "一則出處。supports 寫這則出處支撐了哪些欄位，審稿時逐欄對照。只寫重點改寫，不抄原文。",
+      "type": "object",
+      "required": [
+        "source",
+        "supports"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/source_ref"
+        },
+        "locator": {
+          "description": "頁碼、章節、圖號或表號。",
+          "type": "string"
+        },
+        "supports": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "review": {
+      "description": "審核狀態。狀態依序升級：needs_source → draft_ai → draft_human → literature_checked → expert_reviewed。",
+      "type": "object",
+      "required": [
+        "status",
+        "drafted_by",
+        "last_updated"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "needs_source",
+            "draft_ai",
+            "draft_human",
+            "literature_checked",
+            "expert_reviewed",
+            "deprecated"
+          ],
+          "description": "needs_source：還沒有出處，前端不可顯示。draft_ai：AI 初稿。draft_human：本人整理。literature_checked：已逐欄對照原文。expert_reviewed：獸醫或整復專業人員審過。deprecated：停用。"
+        },
+        "drafted_by": {
+          "description": "例如 claude、gemini、chatgpt、本人姓名。",
+          "type": "string"
+        },
+        "checked_by": {
+          "description": "做文獻對照的人。",
+          "type": "string"
+        },
+        "expert_review": {
+          "type": "object",
+          "required": [
+            "reviewer",
+            "credential",
+            "date"
+          ],
+          "properties": {
+            "reviewer": {
+              "type": "string"
+            },
+            "credential": {
+              "description": "例如：獸醫師（小動物外科）。",
+              "type": "string"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "comments": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "last_updated": {
+          "type": "string",
+          "format": "date"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "laterality": {
+      "description": "bilateral：左右各一，資料只存一筆，左右由圖層與步態端處理。midline：位於中線（例如脊椎）。",
+      "enum": [
+        "bilateral",
+        "midline"
+      ]
+    },
+    "region": {
+      "enum": [
+        "head",
+        "neck",
+        "thoracic_limb",
+        "pelvic_limb",
+        "trunk",
+        "spine",
+        "tail"
+      ]
+    },
+    "view": {
+      "description": "解剖圖視角。",
+      "enum": [
+        "lateral",
+        "medial",
+        "cranial",
+        "caudal",
+        "dorsal",
+        "ventral"
+      ]
+    },
+    "display": {
+      "description": "給解剖網頁用的圖層資訊。svg_ids 對應自繪 SVG 裡元素的 id，同一結構在不同視角可以有不同 id。",
+      "type": "object",
+      "required": [
+        "layer"
+      ],
+      "properties": {
+        "layer": {
+          "enum": [
+            "surface",
+            "superficial_muscle",
+            "deep_muscle",
+            "ligament",
+            "skeleton",
+            "nerve",
+            "vessel"
+          ],
+          "description": "由外到內：surface（體表）→ superficial_muscle → deep_muscle → ligament → skeleton；nerve、vessel 為可疊加圖層。"
+        },
+        "svg_ids": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/view"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]+$"
+            }
+          }
+        },
+        "z_order": {
+          "description": "同一圖層內的上下順序，數字越大越上面。",
+          "type": "integer"
+        },
+        "color_token": {
+          "description": "色票名稱，實際顏色由前端主題決定。",
+          "type": "string"
+        },
+        "image_license": {
+          "description": "圖片來源與授權，例如：self_drawn、commissioned、CC-BY-4.0（附作者）、ai_generated:chatgpt 或 ai_generated:gemini（AI 生成圖，需經本人核對解剖正確性）。教科書圖片不可用。",
+          "type": "string"
+        },
+        "marker": {
+          "description": "觸診點等標記在圖上的位置（0 到 1 的相對座標），依視角分開。",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/view"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "keypoint": {
+      "description": "姿態估計模型的關鍵點名稱（例如 DeepLabCut SuperAnimal-Quadruped）。名稱要和模型輸出完全一致，side 另外標。",
+      "type": "object",
+      "required": [
+        "model",
+        "name"
+      ],
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right",
+            "midline"
+          ]
+        },
+        "verified": {
+          "description": "是否已用實際模型輸出確認過名稱。",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "base": {
+      "description": "每筆實體都有的欄位。",
+      "type": "object",
+      "required": [
+        "id",
+        "names",
+        "owner_summary",
+        "citations",
+        "review"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "names": {
+          "$ref": "#/$defs/names"
+        },
+        "owner_summary": {
+          "description": "給飼主看的白話說明，2 到 3 句，不做診斷或治療建議。",
+          "$ref": "#/$defs/text"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        "review": {
+          "$ref": "#/$defs/review"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "review": {
+            "properties": {
+              "status": {
+                "not": {
+                  "const": "needs_source"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "citations": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

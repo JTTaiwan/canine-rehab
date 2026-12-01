@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canine-rehab-kb/schema/gait_metric.schema.json",
+  "title": "步態指標",
+  "description": "從手機影片算出的指標。用於趨勢追蹤，不設診斷閾值；reference 只是文獻上的參考，不拿來判定正常或異常。",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/base" }],
+  "required": ["definition", "computation", "unit", "capture", "validation_status"],
+  "properties": {
+    "id": { "pattern": "^gait_metric\\." },
+    "definition": { "$ref": "common.schema.json#/$defs/text" },
+    "computation": {
+      "type": "object",
+      "required": ["keypoints", "formula"],
+      "properties": {
+        "keypoints": { "type": "array", "minItems": 1, "items": { "$ref": "common.schema.json#/$defs/keypoint" } },
+        "formula": { "description": "可讀的算式說明，實作在步態程式裡，這裡寫規格。", "type": "string" },
+        "per": { "enum": ["stride", "trial", "session"] },
+        "derived_from_joint": { "$ref": "common.schema.json#/$defs/ref" }
+      },
+      "additionalProperties": false
+    },
+    "unit": { "enum": ["deg", "ratio", "percent", "body_length", "body_length_per_s", "cm", "s", "hz", "index"] },
+    "capture": {
+      "description": "拍攝標準化要求。",
+      "type": "object",
+      "required": ["view", "gait_type"],
+      "properties": {
+        "view": { "$ref": "common.schema.json#/$defs/view" },
+        "gait_type": { "enum": ["walk", "trot", "any"] },
+        "min_strides": { "type": "integer", "minimum": 1 },
+        "min_fps": { "type": "integer" },
+        "notes": { "$ref": "common.schema.json#/$defs/text" }
+      },
+      "additionalProperties": false
+    },
+    "related_structures": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ref" } },
+    "related_conditions": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ref" } },
+    "owner_interpretation": {
+      "description": "給飼主的解讀方式，只講趨勢（和自己過去比），不講正常或異常。",
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "validation_status": {
+      "description": "這個指標在本專案的驗證進度，對應驗證計畫。",
+      "enum": ["proposed", "feasibility_tested", "repeatability_tested", "compared_to_vet_scoring"]
+    },
+    "risk_ids": {
+      "description": "對應 ISO 14971 風險分析表的項目編號，例如 RISK-003。",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^RISK-[0-9]{3}$" }
+    }
+  },
+  "unevaluatedProperties": false
+}

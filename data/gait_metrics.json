@@ -1,0 +1,890 @@
+[
+  {
+    "id": "gait_metric.pelvic_vertical_asymmetry",
+    "names": {
+      "zh_TW": "臀部上下擺動左右差",
+      "en": "Pelvic vertical displacement asymmetry"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗小跑時屁股會隨步伐上下起伏。這個指標比較左右後腳著地時屁股起伏的差別，用來追蹤狗狗自己隨時間的變化。"
+    },
+    "definition": {
+      "zh_TW": "小跑時，骨盆關鍵點在左後腳支撐期與右後腳支撐期的最低點高度差，再除以體長做標準化。",
+      "en": "Difference in pelvic minimum height between left and right hindlimb stance phases during trot, normalized by body length."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_paw",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "每個步幅：近側後腳支撐期由近側後腳掌判斷，遠側後腳支撐期以近側前腳支撐期對角推得（小跑）→ tail_base 高度減去一個步幅為窗的移動平均 → 取兩段支撐期的最低點 → (左最低 − 右最低) ÷ 體長 L（neck_base 到 tail_base 水平距離）。另記 MaxDiff。對所有有效步幅取中位數；同側步（pace）不計算。詳見 docs/gait/03-metrics.md M4。",
+      "per": "trial"
+    },
+    "unit": "body_length",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "手機固定在三腳架上，與狗狗行進方向垂直，高度約在狗狗肩部。地面平坦、背景單純。牽繩放鬆。"
+      }
+    },
+    "related_structures": [
+      "joint.coxofemoral",
+      "muscle.gluteus_medius"
+    ],
+    "related_conditions": [
+      "condition.medial_patellar_luxation"
+    ],
+    "owner_interpretation": {
+      "zh_TW": "這個數字只用來和狗狗自己過去的紀錄比較。數字變化不代表有或沒有疾病，如有疑慮請帶去給獸醫看。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "算法參考馬匹跛行研究的骨盆不對稱概念，需補犬類相關文獻。側面單機拍攝看左右差的可行性要在第 4 週技術驗證時確認，可能需要改成後方視角。 2026-11-28 依步態規格更新 formula：遠側後腳改用對角推論；側面單機可行性仍待第 4 週驗證。"
+    },
+    "tags": [
+      "hindlimb",
+      "shiba_sample"
+    ]
+  },
+  {
+    "id": "gait_metric.speed",
+    "names": {
+      "zh_TW": "行進速度",
+      "en": "Speed (body lengths per second)"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗走過鏡頭前的速度，換算成每秒走幾個身長。它不是健康指標，是用來確保每次比較時速度差不多。"
+    },
+    "definition": {
+      "zh_TW": "背部中點的水平速度，除以體長。",
+      "en": "Horizontal velocity of the mid-back keypoint divided by body length."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_middle",
+          "side": "midline",
+          "verified": false
+        }
+      ],
+      "formula": "每格 back_middle 的水平速度 ÷ 體長 L（neck_base 到 tail_base 水平距離的中位數）。取試驗中位數；趨勢比較只用速度在基準值 ±15% 內的試驗（SR-21）。",
+      "per": "trial"
+    },
+    "unit": "body_length_per_s",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "any",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "速度不是好壞的指標。速度不同時，其他數字也會跟著變，所以只拿速度相近的紀錄互相比較。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-006"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。共變量，不在網頁上當作趨勢指標顯示。"
+    },
+    "tags": [
+      "covariate"
+    ]
+  },
+  {
+    "id": "gait_metric.stride_length",
+    "names": {
+      "zh_TW": "步幅長度",
+      "en": "Stride length"
+    },
+    "owner_summary": {
+      "zh_TW": "同一隻腳連續兩次踩地之間，身體往前移動的距離，換算成幾個身長。"
+    },
+    "definition": {
+      "zh_TW": "一個步幅內背部中點的水平位移，除以體長。",
+      "en": "Horizontal displacement of the mid-back keypoint over one stride, normalized by body length."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_middle",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_paw",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "以近側腳掌水平速度 < 軀幹速度 20% 判定支撐期，著地到下一次同腳著地為一個步幅 → back_middle 水平位移 ÷ L。對有效步幅取中位數。",
+      "per": "stride"
+    },
+    "unit": "body_length",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [
+      "joint.coxofemoral"
+    ],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這個數字只用來和狗狗自己過去的紀錄比較，不代表有或沒有疾病。如有疑慮請帶去給獸醫看。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-005",
+      "RISK-006"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。之後關聯 joint.stifle 等（資料庫建立後補）。可選擇以 A4 比例尺換算公分。"
+    },
+    "tags": [
+      "spatiotemporal"
+    ]
+  },
+  {
+    "id": "gait_metric.stride_frequency",
+    "names": {
+      "zh_TW": "步頻",
+      "en": "Stride frequency"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗每秒鐘完成幾個完整的步伐循環。"
+    },
+    "definition": {
+      "zh_TW": "1 除以步幅時間。",
+      "en": "Reciprocal of stride duration."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_middle",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_paw",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "同 stride_length 的步幅切割 → 1 ÷ 步幅時間（秒）。對有效步幅取中位數。",
+      "per": "stride"
+    },
+    "unit": "hz",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這個數字只用來和狗狗自己過去的紀錄比較，不代表有或沒有疾病。如有疑慮請帶去給獸醫看。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-006",
+      "RISK-013"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。"
+    },
+    "tags": [
+      "spatiotemporal"
+    ]
+  },
+  {
+    "id": "gait_metric.head_vertical_asymmetry",
+    "names": {
+      "zh_TW": "頭部上下擺動左右差",
+      "en": "Head vertical displacement asymmetry"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗小跑時頭會隨步伐上下點動。這個指標比較左右前腳著地時頭部高低的差別，用來追蹤狗狗自己隨時間的變化。"
+    },
+    "definition": {
+      "zh_TW": "小跑時，頭部點在左前腳支撐期與右前腳支撐期的最低點高度差，再除以體長（MinDiff）。",
+      "en": "Difference in head minimum height between left and right forelimb stance phases during trot, normalized by body length (MinDiff)."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "left_eye",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "right_eye",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "left_earbase",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "right_earbase",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_middle",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_paw",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "頭部點 = 近側眼睛與耳根平均（不用鼻尖）→ 高度減去一個步幅為窗的移動平均 → 近側前腳支撐期直接判斷、遠側前腳支撐期以近側後腳對角推得 → (左最低 − 右最低) ÷ L。另記 MaxDiff。對有效步幅取中位數；同側步（pace）不計算。",
+      "per": "trial"
+    },
+    "unit": "body_length",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這個數字只用來和狗狗自己過去的紀錄比較，不代表有或沒有疾病。如有疑慮請帶去給獸醫看。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-005"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。概念參考馬匹跛行研究的 MinDiff/MaxDiff，需補犬類文獻（提示詞 4）。前肢關節建立後補 related_structures。"
+    },
+    "tags": [
+      "forelimb",
+      "symmetry"
+    ]
+  },
+  {
+    "id": "gait_metric.hind_stance_time_symmetry",
+    "names": {
+      "zh_TW": "後腳支撐時間左右對稱",
+      "en": "Hindlimb stance time symmetry index"
+    },
+    "owner_summary": {
+      "zh_TW": "比較左後腳和右後腳每一步踩在地上的時間長短差多少。"
+    },
+    "definition": {
+      "zh_TW": "左右後腳支撐時間的對稱指數：(左 − 右) ÷ 兩者平均 × 100%。",
+      "en": "Symmetry index of left vs right hindlimb stance duration."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_middle",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "往左走的趟次取左後腳（近側）支撐時間中位數 T_L，往右走取右後腳 T_R → (T_L − T_R) ÷ ((T_L + T_R)/2) × 100%。兩方向速度中位數相差 ≥ 10% 時不計算。",
+      "per": "trial"
+    },
+    "unit": "percent",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [
+      "joint.coxofemoral"
+    ],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這個數字只用來和狗狗自己過去的紀錄比較，不代表有或沒有疾病。如有疑慮請帶去給獸醫看。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-006"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。"
+    },
+    "tags": [
+      "hindlimb",
+      "symmetry"
+    ]
+  },
+  {
+    "id": "gait_metric.fore_stance_time_symmetry",
+    "names": {
+      "zh_TW": "前腳支撐時間左右對稱",
+      "en": "Forelimb stance time symmetry index"
+    },
+    "owner_summary": {
+      "zh_TW": "比較左前腳和右前腳每一步踩在地上的時間長短差多少。"
+    },
+    "definition": {
+      "zh_TW": "左右前腳支撐時間的對稱指數：(左 − 右) ÷ 兩者平均 × 100%。",
+      "en": "Symmetry index of left vs right forelimb stance duration."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "neck_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "tail_base",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_middle",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "同 hind_stance_time_symmetry，改用前腳掌。",
+      "per": "trial"
+    },
+    "unit": "percent",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這個數字只用來和狗狗自己過去的紀錄比較，不代表有或沒有疾病。如有疑慮請帶去給獸醫看。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-006"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。"
+    },
+    "tags": [
+      "forelimb",
+      "symmetry"
+    ]
+  },
+  {
+    "id": "gait_metric.hip_angle_rom",
+    "names": {
+      "zh_TW": "髖部角度活動範圍",
+      "en": "Hip angle range of motion (2D)"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗走一步時，大腿相對於骨盆前後擺動的角度範圍。"
+    },
+    "definition": {
+      "zh_TW": "近側後肢 back_end、thai、knee 三點夾角，在一個步幅內最大值減最小值。",
+      "en": "Per-stride max minus min of the included angle back_end–thai–knee on the near-side hindlimb."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_end",
+          "side": "midline",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_thai",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_thai",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_knee",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_knee",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "只用近側肢體 → 每格三點夾角（included angle）→ 步幅內最大減最小，另記著地瞬間角度 → 試驗中位數。左右比較用兩方向近側 ROM 的對稱指數。",
+      "per": "stride",
+      "derived_from_joint": "joint.coxofemoral"
+    },
+    "unit": "deg",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [
+      "joint.coxofemoral",
+      "muscle.gluteus_medius"
+    ],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這是影片上看到的 2D 角度，和獸醫用量角器量的活動角度不同，不能和書上的數字比，只能和狗狗自己過去的紀錄比較。數字變化不代表有或沒有疾病。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-012"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。三點與 joint.coxofemoral 的 gait.angle_keypoints 相同。"
+    },
+    "tags": [
+      "hindlimb",
+      "angle"
+    ]
+  },
+  {
+    "id": "gait_metric.hindlimb_distal_angle_rom",
+    "names": {
+      "zh_TW": "後肢遠端角度活動範圍",
+      "en": "Hindlimb distal angle range of motion (2D)"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗走一步時，後腳下半段彎曲伸直的角度範圍。因為影片上的點沒有飛節，這個角度同時包含膝蓋和飛節的動作。"
+    },
+    "definition": {
+      "zh_TW": "近側後肢 thai、knee、paw 三點夾角，在一個步幅內最大值減最小值。",
+      "en": "Per-stride max minus min of the included angle thai–knee–paw on the near-side hindlimb."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_thai",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_thai",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_knee",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_knee",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "back_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "同 hip_angle_rom，三點改為 back_*_thai − back_*_knee − back_*_paw。",
+      "per": "stride"
+    },
+    "unit": "deg",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [],
+    "related_conditions": [
+      "condition.medial_patellar_luxation"
+    ],
+    "owner_interpretation": {
+      "zh_TW": "這是影片上看到的 2D 角度，和獸醫用量角器量的活動角度不同，不能和書上的數字比，只能和狗狗自己過去的紀錄比較。數字變化不代表有或沒有疾病。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-012"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。模型沒有跗關節點，這個角度混合膝與跗關節，不可稱為膝關節角度。joint.stifle 建立後再設 derived_from_joint 並補 related_structures。knee 點的實際位置需 P0 確認。"
+    },
+    "tags": [
+      "hindlimb",
+      "angle"
+    ]
+  },
+  {
+    "id": "gait_metric.forelimb_distal_angle_rom",
+    "names": {
+      "zh_TW": "前肢遠端角度活動範圍",
+      "en": "Forelimb distal angle range of motion (2D)"
+    },
+    "owner_summary": {
+      "zh_TW": "狗狗走一步時，前腳下半段彎曲伸直的角度範圍。"
+    },
+    "definition": {
+      "zh_TW": "近側前肢 thai、knee、paw 三點夾角，在一個步幅內最大值減最小值。",
+      "en": "Per-stride max minus min of the included angle thai–knee–paw on the near-side forelimb."
+    },
+    "computation": {
+      "keypoints": [
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_thai",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_thai",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_knee",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_knee",
+          "side": "right",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_left_paw",
+          "side": "left",
+          "verified": false
+        },
+        {
+          "model": "superanimal_quadruped",
+          "name": "front_right_paw",
+          "side": "right",
+          "verified": false
+        }
+      ],
+      "formula": "同 hip_angle_rom，三點改為 front_*_thai − front_*_knee − front_*_paw。",
+      "per": "stride"
+    },
+    "unit": "deg",
+    "capture": {
+      "view": "lateral",
+      "gait_type": "trot",
+      "min_strides": 6,
+      "min_fps": 60,
+      "notes": {
+        "zh_TW": "依 docs/gait/02-capture-protocol.md：正側面、距離 3 公尺、鏡頭約在肩高、往左往右各跑 3 趟。"
+      }
+    },
+    "related_structures": [],
+    "related_conditions": [],
+    "owner_interpretation": {
+      "zh_TW": "這是影片上看到的 2D 角度，和獸醫用量角器量的活動角度不同，不能和書上的數字比，只能和狗狗自己過去的紀錄比較。數字變化不代表有或沒有疾病。"
+    },
+    "validation_status": "proposed",
+    "risk_ids": [
+      "RISK-001",
+      "RISK-012"
+    ],
+    "citations": [],
+    "review": {
+      "status": "needs_source",
+      "drafted_by": "claude",
+      "last_updated": "2026-11-28",
+      "notes": "規格見 docs/gait/03-metrics.md。前肢 knee 點實際對應肘或腕，P0 確認後再決定 derived_from_joint。"
+    },
+    "tags": [
+      "forelimb",
+      "angle"
+    ]
+  }
+]

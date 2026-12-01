@@ -1,0 +1,75 @@
+[
+  {
+    "id": "bone.femur",
+    "names": { "zh_TW": "股骨", "en": "Femur", "latin": "Os femoris", "aliases": ["大腿骨"] },
+    "owner_summary": { "zh_TW": "股骨是大腿裡最長的一根骨頭，上端和骨盆組成髖關節，下端和脛骨、膝蓋骨組成膝關節。後腳往前推的力量大多經過它傳到身體。" },
+    "region": "pelvic_limb",
+    "laterality": "bilateral",
+    "bone_type": "long",
+    "landmarks": [
+      { "key": "head", "names": { "zh_TW": "股骨頭", "en": "Head of femur", "latin": "Caput ossis femoris" }, "palpable": false },
+      { "key": "greater_trochanter", "names": { "zh_TW": "大轉子", "en": "Greater trochanter", "latin": "Trochanter major" }, "palpable": true },
+      { "key": "trochlea", "names": { "zh_TW": "股骨滑車（滑車溝）", "en": "Trochlea of femur", "latin": "Trochlea ossis femoris", "aliases": ["滑車溝"] }, "palpable": false },
+      { "key": "medial_condyle", "names": { "zh_TW": "內髁", "en": "Medial condyle", "latin": "Condylus medialis" }, "palpable": true },
+      { "key": "lateral_condyle", "names": { "zh_TW": "外髁", "en": "Lateral condyle", "latin": "Condylus lateralis" }, "palpable": true }
+    ],
+    "display": {
+      "layer": "skeleton",
+      "svg_ids": { "lateral": ["bone-femur-lat"], "cranial": ["bone-femur-cr"] },
+      "z_order": 10,
+      "color_token": "bone",
+      "image_license": "self_drawn"
+    },
+    "citations": [
+      { "source": "src.miller_2013", "locator": "第 7 章 Bones（後肢骨）頁碼待補", "supports": ["names", "landmarks", "bone_type"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28", "notes": "範例資料。頁碼待本人核對。" },
+    "tags": ["hindlimb", "shiba_sample"]
+  },
+  {
+    "id": "bone.os_coxae",
+    "names": { "zh_TW": "髖骨", "en": "Hip bone", "latin": "Os coxae", "aliases": ["骨盆"] },
+    "owner_summary": { "zh_TW": "髖骨左右各一，由髂骨、坐骨、恥骨長在一起而成，和薦骨合起來就是骨盆。它上面的凹窩（髖臼）承接股骨頭。" },
+    "region": "pelvic_limb",
+    "laterality": "bilateral",
+    "bone_type": "flat",
+    "landmarks": [
+      { "key": "iliac_crest", "names": { "zh_TW": "髂嵴", "en": "Iliac crest", "latin": "Crista iliaca" }, "palpable": true },
+      { "key": "gluteal_surface_ilium", "names": { "zh_TW": "髂骨臀面", "en": "Gluteal surface of ilium", "latin": "Facies glutea" }, "palpable": false },
+      { "key": "acetabulum", "names": { "zh_TW": "髖臼", "en": "Acetabulum", "latin": "Acetabulum" }, "palpable": false },
+      { "key": "ischial_tuberosity", "names": { "zh_TW": "坐骨結節", "en": "Ischial tuberosity", "latin": "Tuber ischiadicum" }, "palpable": true }
+    ],
+    "display": {
+      "layer": "skeleton",
+      "svg_ids": { "lateral": ["bone-oscoxae-lat"], "dorsal": ["bone-oscoxae-dor"] },
+      "z_order": 10,
+      "color_token": "bone",
+      "image_license": "self_drawn"
+    },
+    "citations": [
+      { "source": "src.miller_2013", "locator": "第 7 章 Bones（骨盆帶）頁碼待補", "supports": ["names", "landmarks"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28" },
+    "tags": ["hindlimb", "shiba_sample"]
+  },
+  {
+    "id": "bone.patella",
+    "names": { "zh_TW": "髕骨", "en": "Patella", "latin": "Patella", "aliases": ["膝蓋骨"] },
+    "owner_summary": { "zh_TW": "髕骨就是膝蓋骨，是包在股四頭肌肌腱裡的一顆小骨頭，平常在股骨前方的溝槽裡上下滑動，幫大腿肌肉把力量傳到小腿。" },
+    "region": "pelvic_limb",
+    "laterality": "bilateral",
+    "bone_type": "sesamoid",
+    "display": {
+      "layer": "skeleton",
+      "svg_ids": { "lateral": ["bone-patella-lat"], "cranial": ["bone-patella-cr"] },
+      "z_order": 11,
+      "color_token": "bone",
+      "image_license": "self_drawn"
+    },
+    "citations": [
+      { "source": "src.miller_2013", "locator": "頁碼待補", "supports": ["names", "bone_type"] }
+    ],
+    "review": { "status": "draft_ai", "drafted_by": "claude", "last_updated": "2026-11-28" },
+    "tags": ["hindlimb", "shiba_sample"]
+  }
+]
