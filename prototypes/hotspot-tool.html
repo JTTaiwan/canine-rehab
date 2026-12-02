@@ -1,0 +1,423 @@
+<title>點擊區描圖工具</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, calm and exact
+   IDEA an anatomy plate on a tracing table: the base image under vellum, you outline each structure
+   PICTURE the 470×770 hindlimb stage itself, live polygons drawn over the AI base image
+   COLOUR pure white ground, near-black ink, anatomical red for the active muscle, bone ochre, deep plum, slate surface
+   TYPE Noto Sans TC 900 for the title, Noto Sans TC for text
+   LAYOUT laptop: structure list | stage | controls; phone: title, stage, sticky action bar, controls, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--panel:light-dark(#f6f5f3,#1c1c1f);--ink:light-dark(#18181a,#ededef);--mute:light-dark(#5d5d63,#a2a2aa);--line:light-dark(#dcdad6,#34343a);--red:light-dark(#c4223f,#ff5a74);--bone:light-dark(#a8854a,#d8b67a);--deep:light-dark(#7b2350,#d77aa9);--sup:light-dark(#c4223f,#ff5a74);--surf:light-dark(#4f6a7d,#93b3c8);--ok:light-dark(#1f7a4a,#5fd393)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;margin:0}
+.wrap{padding:20px max(3vw,16px,env(safe-area-inset-right,0px)) 24px max(3vw,16px,env(safe-area-inset-left,0px));max-width:1440px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:14px}
+h1{font-weight:900;font-size:clamp(26px,3.4vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.steps{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin:0;padding:0;list-style:none}
+.steps b{color:var(--ink);font-weight:700;margin-right:4px}
+.grid{display:grid;grid-template-columns:240px minmax(0,1fr) 270px;gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:15px;margin:0 0 8px;font-weight:700}
+.list{max-height:calc(100vh - 140px);overflow:auto}
+.lg{margin:10px 0 4px;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.item{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;color:var(--ink);font:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;min-height:34px}
+.item:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.item[aria-current=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent);font-weight:700}
+.item small{color:var(--mute);font-weight:400;white-space:nowrap}
+.item small.done{color:var(--ok)}
+.stagebox{border:1px solid var(--line);border-radius:10px;overflow:auto;height:min(calc(100vh - 140px),860px);min-height:420px;background:#fff;position:relative;touch-action:pan-x pan-y}
+#stage{display:block;margin:0 auto;height:100%;width:auto;aspect-ratio:470/770;cursor:crosshair}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.cur{font-weight:700;font-size:17px;margin-right:auto}
+.cur span{color:var(--mute);font-weight:400;font-size:13px;margin-left:6px}
+button.b{font:inherit;font-size:14px;min-height:38px;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--ink)}
+select.b{max-width:11em}
+button.b:focus-visible,select.b:focus-visible,.item:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.b:disabled{opacity:.45;cursor:default}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.tip{font-size:15px;line-height:1.6;margin:8px 0 0;padding:10px 12px;border-left:3px solid var(--red);background:color-mix(in srgb,var(--red) 7%,transparent);border-radius:0 6px 6px 0}
+.ctl{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.2em;align-items:center;gap:6px;margin:6px 0;font-size:14px}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--red)}
+.sec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;cursor:pointer}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.prog{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;background:var(--ok);width:0}
+textarea{width:100%;height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px;margin-top:8px}
+.msg{font-size:13px;margin-top:6px;min-height:1.2em}
+.empty{position:absolute;left:50%;top:24px;transform:translateX(-50%);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;pointer-events:none;width:max-content;max-width:90%}
+@media(max-width:1080px){.grid{grid-template-columns:200px minmax(0,1fr) 250px}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.stagecol{order:1}.ctlcol{order:2}.listcol{order:3}.list{max-height:none}.stagebox{height:70svh}.bar{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:2}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>點擊區描圖工具</h1>
+  <ol class="steps">
+    <li><b>1</b>上傳 AI 底圖並對齊參考線</li>
+    <li><b>2</b>選結構，沿邊緣點一圈</li>
+    <li><b>3</b>匯出 SVG，放進 App</li>
+  </ol>
+</header>
+
+<div class="grid">
+  <aside class="panel listcol">
+    <h2>結構清單</h2>
+    <div class="prog" aria-hidden="true"><i id="progbar"></i></div>
+    <div id="progtxt" class="hint" style="margin:0"></div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main class="stagecol">
+    <div class="stagebox" id="stagebox">
+      <svg id="stage" viewBox="250 30 470 770" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="後肢描圖畫布">
+        <g id="gimg"></g>
+        <g id="gref" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="4 3" opacity=".7"></g>
+        <g id="gguide"></g>
+        <g id="gdone"></g>
+        <g id="gcur"></g>
+      </svg>
+      <div class="empty" id="empty">先上傳底圖，或按右側「從 Claude v1 形狀開始」</div>
+    </div>
+    <div class="bar">
+      <div class="cur" id="cur"></div>
+      <select class="b" id="move" aria-label="把這塊形狀改成其他結構"><option value="">改成其他結構…</option></select>
+      <button class="b" id="undo" title="Backspace">刪除最後一點</button>
+      <button class="b" id="redo">重畫這塊</button>
+      <button class="b p" id="done" title="Enter">完成這塊</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <p class="tip" id="tip" hidden></p>
+  </main>
+
+  <aside class="panel ctlcol">
+    <h2>底圖</h2>
+    <p class="hint" style="margin:0 0 8px">Gemini 生成的 4 張，按一下顯示、再按一下隱藏，可以同時開好幾張。注意：AI 的淺層肌圖本身就畫了深層肌和骨頭，那是圖的一部分，關不掉。</p>
+    <div class="row" id="presets" style="margin-bottom:8px"></div>
+    <div class="row">
+      <span class="b file"><button class="b" tabindex="-1">上傳底圖</button><input type="file" id="imgfile" accept="image/*" aria-label="上傳底圖"></span>
+      <button class="b" id="imgclear">移除</button>
+    </div>
+    <div class="ctl"><span>大小</span><input type="range" id="s" min="30" max="300" value="100"><output id="so">100%</output></div>
+    <div class="ctl"><span>左右</span><input type="range" id="x" min="-300" max="300" value="0"><output id="xo">0</output></div>
+    <div class="ctl"><span>上下</span><input type="range" id="y" min="-400" max="400" value="0"><output id="yo">0</output></div>
+    <div class="ctl"><span>透明度</span><input type="range" id="op" min="10" max="100" value="80"><output id="opo">80%</output></div>
+    <label class="chk"><input type="checkbox" id="showref" checked> 顯示 Claude v1 參考線</label>
+    <label class="chk"><input type="checkbox" id="showdone" checked> 顯示已完成的區塊</label>
+    <label class="chk"><input type="checkbox" id="showguide" checked> 顯示肌肉位置提示（虛線）</label>
+    <div class="ctl"><span>放大</span><input type="range" id="z" min="100" max="400" step="25" value="100"><output id="zo">1×</output></div>
+
+    <div class="sec">
+      <h2>快速起步</h2>
+      <button class="b" id="fromv1">從 Claude v1 形狀開始</button>
+      <p class="hint">把 v1 的形狀轉成可拖曳的點，你只要把點拉到底圖的肌肉邊緣。已畫好的不會被覆蓋。</p>
+    </div>
+
+    <div class="sec">
+      <h2>匯出與接續</h2>
+      <div class="row">
+        <button class="b p" id="exp">匯出 SVG</button>
+        <span class="b file"><button class="b" tabindex="-1">匯入 SVG 接著畫</button><input type="file" id="svgfile" accept=".svg,image/svg+xml" aria-label="匯入 SVG"></span>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="b" id="clearall">全部清除，重新描</button></div>
+      <div class="msg" id="msg"></div>
+      <div class="hint" id="cloud" aria-live="polite">連線中…</div>
+      <details id="rawbox"><summary class="hint" style="cursor:pointer">檢視 SVG 原始碼</summary><textarea id="raw" readonly></textarea><button class="b" id="copy" style="margin-top:6px">複製</button></details>
+      <p class="hint">檔名 <code>hindlimb_lateral_hotspots.svg</code>，放到 <code>assets/svg/</code>。座標系與 App 相同，id 對應資料庫的 <code>display.svg_ids</code>。</p>
+    </div>
+  </aside>
+</div>
+</div>
+
+<script>
+{
+const REF = [{"id": "bone.os_coxae", "svg": "bone-os-coxae-lat", "layer": "skeleton", "name": "髖骨", "d": "M612,140 C636,140 646,160 640,182 C636,196 626,206 612,210 L520,232 C500,236 486,244 478,258 C470,272 458,282 444,286 L430,300 C420,312 400,316 380,308 L352,298 C334,292 322,282 326,266 C330,252 344,246 360,250 L404,240 C420,226 440,220 460,222 L540,190 C556,182 566,170 574,156 C584,144 598,140 612,140 Z M372,282 C380,270 410,268 424,276 C430,286 420,296 404,298 C388,300 368,294 372,282 Z"}, {"id": "bone.femur", "svg": "bone-femur-lat", "layer": "skeleton", "name": "股骨", "d": "M418,226 C428,214 448,214 456,224 C470,226 476,240 470,254 C468,262 462,266 458,268 L500,380 C512,410 530,440 540,458 C552,474 552,494 538,504 C524,512 506,508 498,496 C490,486 494,476 492,468 L480,440 C462,400 446,340 432,290 C428,278 424,268 420,262 C410,254 408,236 418,226 Z"}, {"id": "bone.patella", "svg": "bone-patella-lat", "layer": "skeleton", "name": "髕骨", "d": "M556,446 C568,446 574,462 572,476 C570,488 562,494 556,490 C548,484 546,456 556,446 Z"}, {"id": "bone.tibia", "svg": "bone-tibia-lat", "layer": "skeleton", "name": "脛骨與腓骨", "d": "M512,496 C526,488 552,490 558,504 C562,514 558,524 552,530 C540,548 520,570 500,592 L454,646 C446,656 444,664 440,670 C434,676 422,676 418,668 C414,660 420,650 426,644 L476,584 C492,562 504,540 506,520 C506,510 506,502 512,496 Z M500,512 C504,507 511,509 510,516 L428,654 C424,660 417,658 418,652 Z"}, {"id": "bone.tarsus", "svg": "bone-tarsus-lat", "layer": "skeleton", "name": "跗骨（含跟骨）", "d": "M426,642 C414,630 396,620 380,616 C366,612 358,624 364,636 C368,644 380,648 392,652 L404,672 C408,684 414,694 426,696 L446,694 C452,688 452,676 446,668 L440,650 Z"}, {"id": "bone.metatarsus", "svg": "bone-metatarsus-lat", "layer": "skeleton", "name": "蹠骨與趾骨", "d": "M420,694 L446,692 L468,744 C472,752 476,760 484,764 L496,770 C504,774 506,784 498,788 L470,788 C460,788 452,782 450,774 L446,764 C440,760 432,752 430,744 Z"}, {"id": "muscle.adductor", "svg": "m-adductor-lat", "layer": "deep_muscle", "name": "內收肌", "d": "M420,306 C432,304 440,312 446,326 C460,370 474,410 488,446 C492,456 486,462 478,458 C462,444 448,410 436,374 C428,350 420,326 420,306 Z"}, {"id": "muscle.semimembranosus", "svg": "m-semimembranosus-lat", "layer": "deep_muscle", "name": "半膜肌", "d": "M346,276 C366,270 384,276 392,292 C406,330 420,380 440,428 C456,464 476,490 494,504 C500,512 494,518 484,516 C460,504 436,478 416,444 C392,400 370,350 354,310 C346,296 340,284 346,276 Z"}, {"id": "muscle.quadratus_femoris", "svg": "m-quadratus-femoris-lat", "layer": "deep_muscle", "name": "股方肌", "d": "M392,262 C404,258 418,260 424,268 L432,296 C428,304 416,306 404,302 L392,290 C386,280 386,268 392,262 Z"}, {"id": "muscle.vastus_lateralis", "svg": "m-vastus-lateralis-lat", "layer": "deep_muscle", "name": "股外側肌", "d": "M452,270 C470,264 486,276 496,298 C518,348 542,402 556,440 C560,452 556,462 546,462 C532,462 520,450 508,430 C488,394 466,346 452,306 C446,290 444,276 452,270 Z"}, {"id": "muscle.rectus_femoris", "svg": "m-rectus-femoris-lat", "layer": "deep_muscle", "name": "股直肌", "d": "M560,236 C572,240 576,254 574,272 C570,330 566,390 562,440 C560,452 552,456 548,448 C546,400 546,340 548,282 C550,262 552,244 560,236 Z"}, {"id": "muscle.gluteus_profundus", "svg": "m-gluteus-profundus-lat", "layer": "deep_muscle", "name": "臀深肌", "d": "M478,226 C500,212 540,206 566,210 C576,214 574,224 564,230 C536,240 504,250 478,254 C466,252 466,234 478,226 Z"}, {"id": "muscle.piriformis", "svg": "m-piriformis-lat", "layer": "deep_muscle", "name": "梨狀肌", "d": "M440,196 C458,190 476,196 480,210 C482,222 470,232 456,236 C444,236 432,226 432,214 C432,206 434,200 440,196 Z"}, {"id": "muscle.popliteus", "svg": "m-popliteus-lat", "layer": "deep_muscle", "name": "膕肌", "d": "M492,494 C504,490 516,496 518,508 C518,518 508,526 496,526 C486,524 482,512 486,502 Z"}, {"id": "muscle.lateral_digital_flexor", "svg": "m-lateral-digital-flexor-lat", "layer": "deep_muscle", "name": "外側趾屈肌", "d": "M490,528 C498,532 498,544 492,556 C474,588 452,614 430,636 C424,642 418,640 420,632 C438,606 458,576 474,550 C480,540 484,532 490,528 Z"}, {"id": "muscle.sartorius", "svg": "m-sartorius-lat", "layer": "superficial_muscle", "name": "縫匠肌", "d": "M638,190 C656,206 666,236 664,270 C660,330 636,390 600,440 C592,450 582,452 578,446 C610,392 632,330 640,272 C644,240 640,212 638,190 Z"}, {"id": "muscle.tensor_fasciae_latae", "svg": "m-tensor-fasciae-latae-lat", "layer": "superficial_muscle", "name": "闊筋膜張肌", "d": "M616,198 C632,206 640,226 636,250 C630,286 616,316 600,340 C592,348 578,346 572,338 C566,316 572,282 584,252 C592,230 602,210 616,198 Z"}, {"id": "muscle.gluteus_medius", "svg": "m-gluteus-medius-lat", "layer": "superficial_muscle", "name": "臀中肌", "d": "M486,156 C520,136 584,130 618,146 C640,158 640,184 626,196 C600,212 548,222 500,232 C478,236 462,226 462,206 C462,184 470,166 486,156 Z"}, {"id": "muscle.semitendinosus", "svg": "m-semitendinosus-lat", "layer": "superficial_muscle", "name": "半腱肌", "d": "M330,266 C344,258 360,260 366,272 C382,320 398,382 418,440 C432,478 450,508 470,530 C474,540 466,548 456,546 C436,530 416,504 398,472 C376,430 356,370 340,316 C334,298 326,280 330,266 Z"}, {"id": "muscle.biceps_femoris", "svg": "m-biceps-femoris-lat", "layer": "superficial_muscle", "name": "股二頭肌", "d": "M352,262 C392,248 442,250 480,262 C520,276 552,320 566,370 C576,410 572,446 560,470 C548,494 528,512 504,524 C486,532 470,532 458,524 C440,508 428,480 418,446 C404,396 388,340 372,300 C364,284 356,272 352,262 Z"}, {"id": "muscle.gluteus_superficialis", "svg": "m-gluteus-superficialis-lat", "layer": "superficial_muscle", "name": "臀淺肌", "d": "M418,168 C440,160 464,166 470,182 C474,200 466,222 452,240 C444,250 432,252 424,244 C410,228 400,206 402,188 C404,178 410,172 418,168 Z"}, {"id": "muscle.gastrocnemius", "svg": "m-gastrocnemius-lat", "layer": "superficial_muscle", "name": "腓腸肌", "d": "M488,512 C500,520 500,540 494,560 C484,588 466,606 446,618 C432,626 416,630 396,630 C386,630 384,620 394,616 C410,604 424,584 438,564 C452,544 468,524 488,512 Z"}, {"id": "muscle.fibularis_longus", "svg": "m-fibularis-longus-lat", "layer": "superficial_muscle", "name": "腓骨長肌", "d": "M528,526 C536,532 534,546 526,558 C506,590 482,620 458,646 C452,652 446,650 448,642 C468,612 490,580 508,552 C514,540 520,530 528,526 Z"}, {"id": "muscle.cranial_tibial", "svg": "m-cranial-tibial-lat", "layer": "superficial_muscle", "name": "脛前肌", "d": "M556,520 C564,532 560,548 550,562 C526,596 498,626 470,652 C462,660 452,660 450,652 C468,624 494,590 516,560 C528,544 540,530 556,520 Z"}, {"id": "surface.coat", "svg": "s-coat-lat", "layer": "surface", "name": "", "d": "M760,100 L600,104 C560,106 524,112 500,124 C470,136 440,140 418,150 C384,166 350,196 330,232 C312,264 306,300 316,336 C330,388 350,444 372,500 C384,532 392,572 386,598 C372,604 352,616 352,636 C354,656 378,664 392,676 L404,700 C414,730 426,760 440,786 C446,794 466,796 486,794 L506,792 C514,784 508,770 496,762 L480,750 C468,730 458,706 452,688 C452,672 458,660 468,648 L520,590 C550,556 572,520 584,488 C594,460 604,430 620,404 C640,374 668,356 704,346 L760,336 Z"}];
+const LAYERS = [['surface','體表','--surf'],['skeleton','骨骼','--bone'],['superficial_muscle','淺層肌','--sup'],['deep_muscle','深層肌','--deep']];
+const EXPORT_ORDER = ['skeleton','deep_muscle','superficial_muscle','surface'];
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const GUIDES = {"muscle.gluteus_medius": {"pts": [[430, 222], [470, 212], [500, 218], [505, 240], [480, 258], [445, 272], [418, 262], [415, 240]], "tip": "臀中肌：屁股最高處那塊圓厚的肌肉。從骨盆上緣（髂骨）往下收到股骨頂端的大轉子。在圖上找骨盆上方、尾巴根部前面那一大團。"}, "muscle.gluteus_superficialis": {"pts": [[385, 222], [418, 226], [420, 262], [418, 300], [410, 330], [398, 322], [392, 290], [382, 250]], "tip": "臀淺肌：在臀中肌的後方（左邊）、比較薄。從薦骨、尾巴根部往下，收到股骨上段外側。在圖上找尾巴根部正下方、骨盆後端上面那一條。"}, "muscle.tensor_fasciae_latae": {"pts": [[480, 258], [500, 262], [492, 300], [470, 340], [452, 365], [442, 350], [452, 315], [465, 282]], "tip": "闊筋膜張肌：大腿上方的最前緣，像倒三角形。從骨盆前端往前下方展開，接到包住大腿外側的筋膜。在圖上找股骨前方（右邊）、最靠上的那塊。"}, "muscle.sartorius": {"pts": [[503, 245], [515, 258], [500, 310], [478, 370], [458, 430], [448, 455], [438, 448], [452, 400], [475, 330], [492, 280]], "tip": "縫匠肌：大腿最前緣的細長條，從骨盆前上方一路斜到膝蓋內側。側面只看得到窄窄一條邊。在圖上找整條大腿最右邊的細帶。"}, "muscle.biceps_femoris": {"pts": [[385, 297.5], [415, 300], [440, 340], [452.5, 400], [440, 470], [410, 490], [390, 470], [392.5, 415], [387.5, 355]], "tip": "股二頭肌：大腿外側面積最大的一塊。從坐骨（骨盆後下角）出發，往下蓋住大腿外側，收到膝蓋外側和小腿上段。在圖上找股骨後方（左邊）、最寬的那一大片。"}, "muscle.semitendinosus": {"pts": [[370, 305], [387.5, 307.5], [390, 365], [395, 430], [390, 470], [377.5, 460], [370, 410], [365, 355]], "tip": "半腱肌：大腿最後緣的長條。從坐骨結節往下，沿著大腿後緣走到膝蓋後內側，一部分延伸到跟腱。在圖上找整條大腿最左邊的邊緣帶。"}, "muscle.gastrocnemius": {"pts": [[400, 434], [380, 440], [347, 477], [310, 517], [284, 542], [294, 554], [330, 527], [372, 492], [404, 462]], "tip": "腓腸肌：小腿後方鼓起的「小腿肚」。從股骨下端後方往下，變成跟腱接到飛節頂端的跟骨結節。在圖上找脛骨後方（左上側）、膝蓋到飛節之間那條紡錘形。"}, "muscle.cranial_tibial": {"pts": [[408, 456], [418, 476], [378, 516], [336, 558], [304, 592], [292, 584], [324, 546], [366, 501]], "tip": "脛前肌：小腿前方（右下側）的長條。從脛骨上端前面往下，越過飛節前方接到腳掌骨。在圖上找貼著脛骨前緣的那一條。"}, "muscle.fibularis_longus": {"pts": [[402, 454], [412, 466], [377, 502], [337, 540], [298, 580], [290, 570], [322, 532], [364, 490]], "tip": "腓骨長肌：夾在腓腸肌和脛前肌中間、貼著小腿外側的細長條。從脛骨與腓骨上端外側往下，繞過飛節外側。在圖上找小腿正中間那條。"}, "muscle.gluteus_profundus": {"pts": [[395, 262], [430, 256], [440, 275], [425, 288], [400, 290]], "tip": "臀深肌：髖關節正上方的一小塊扇形肌肉，被臀中肌整個蓋住。從髂骨體往下收到大轉子。在圖上找股骨頭上面、骨盆下緣那一小團。"}, "muscle.piriformis": {"pts": [[385, 245], [405, 242], [412, 270], [405, 288], [390, 280]], "tip": "梨狀肌：臀深肌後方（左邊）的細窄條，從薦骨往下收到大轉子。在圖上找尾巴根部和股骨頂端之間那條。"}, "muscle.quadratus_femoris": {"pts": [[368, 300], [398, 300], [402, 315], [378, 320]], "tip": "股方肌：髖關節後下方很小的一塊，從坐骨下面接到股骨頂端後方。圖上可能看不清楚，圈一小塊就好。"}, "muscle.vastus_lateralis": {"pts": [[433, 300], [453, 310], [463, 360], [466, 420], [456, 448], [440, 445], [436, 400], [430, 340]], "tip": "股外側肌：股四頭肌的一部分，貼在股骨前外側。從股骨上段往下經膝蓋骨接到小腿。在圖上找股骨前方（右邊）緊貼骨頭的那塊。"}, "muscle.rectus_femoris": {"pts": [[455, 295], [472, 300], [480, 350], [478, 410], [462, 445], [457, 440], [462, 400], [460, 350]], "tip": "股直肌：股四頭肌裡唯一跨過髖關節的一頭，在股外側肌再前面一點。從骨盆（髖臼上方）往下接到膝蓋骨。在圖上找大腿最前緣、膝蓋骨正上方那條。"}, "muscle.semimembranosus": {"pts": [[360, 305], [385, 305], [400, 360], [410, 420], [410, 450], [395, 455], [380, 420], [365, 360]], "tip": "半膜肌：股骨後方（左邊）的厚實肌肉，被股二頭肌和半腱肌蓋住。從坐骨結節往下收到膝關節內側。在圖上找股骨後面那一大條。"}, "muscle.adductor": {"pts": [[385, 310], [402, 310], [410, 370], [412, 420], [402, 430], [392, 380]], "tip": "內收肌：其實在大腿內側，側面只露出股骨後方和半膜肌之間的一窄條。把後腳往內夾。圖上不明顯的話，貼著股骨後緣圈一窄條就好。"}, "muscle.popliteus": {"pts": [[395, 450], [410, 452], [405, 475], [390, 478], [385, 462]], "tip": "膕肌：膝蓋正後方的一小塊三角形肌肉，貼在脛骨上端後面。在圖上找膝關節後方（左側）的小凹處。"}, "muscle.lateral_digital_flexor": {"pts": [[395, 455], [405, 462], [345, 530], [305, 575], [296, 568], [335, 522]], "tip": "外側趾屈肌：小腿深層、貼著脛骨後方（左上側）的長條，肌腱繞過飛節後面到腳趾。在圖上找脛骨後緣、腓腸肌底下那條。"}};
+const PRESETS = [['img/1_skeleton.jpg','骨骼'],['img/2_deep.jpg','深層肌'],['img/3_superficial.jpg','淺層肌'],['img/4_skin.jpg','皮毛']];
+const byId = Object.fromEntries(REF.map(r => [r.id, r]));
+const ORDER = LAYERS.flatMap(([l]) => REF.filter(r => r.layer === l).map(r => r.id));
+let S = {shapes:{}, cur:ORDER[0], tf:{s:100,x:0,y:0,op:80}, showRef:true, showDone:true, showGuide:true, zoom:100};
+let img = null; // {src,w,h}
+try { const raw = localStorage.getItem('hotspot-state'); if (raw) Object.assign(S, JSON.parse(raw)); } catch(e) {}
+try { const raw = localStorage.getItem('hotspot-img'); if (raw) img = JSON.parse(raw); } catch(e) {}
+if (!byId[S.cur]) S.cur = ORDER[0];
+if (img && img.preset) { S.on = S.on || {}; S.on[img.src] = true; img = null; try { localStorage.removeItem('hotspot-img'); } catch(e) {} }
+let lastSer = '', cloud = null, cloudTimer = null, cloudState = '連線中…';
+const ser = () => JSON.stringify(Object.assign({}, S, {updated: 0}));
+const packShapes = sh => Object.fromEntries(Object.entries(sh).filter(([k, v]) => v.pts.length).map(([k, v]) => [k, {d: v.pts.map(q => q[0] + ',' + q[1]).join(' '), closed: !!v.closed}]));
+const unpackShapes = sh => Object.fromEntries(Object.entries(sh || {}).map(([k, v]) => [k, {pts: String(v.d || '').split(' ').filter(Boolean).map(s => s.split(',').map(Number)).filter(q => q.length === 2 && q.every(isFinite)), closed: !!v.closed}]).filter(([k, v]) => byId[k] && v.pts.length));
+const setCloud = s => { cloudState = s; const n = $('cloud'); if (n) n.textContent = s; };
+const pushCloud = () => {
+  if (!cloud) return; clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => {
+    const body = {shapes: packShapes(S.shapes), tf: S.tf, on: S.on || {}, cur: S.cur, updated: S.updated || Date.now()};
+    cloud.doc('work/hindlimb').set(body).then(() => setCloud('已存到雲端 ' + new Date().toTimeString().slice(0, 5))).catch(e => setCloud('雲端存檔失敗（' + (e && e.code || '未知') + '），先存在這個瀏覽器'));
+  }, 900);
+};
+let cloudInit = false;
+const save = () => {
+  const s = ser(); if (s === lastSer) return; lastSer = s;
+  if (!cloudInit) return;
+  S.updated = Date.now();
+  try { localStorage.setItem('hotspot-state', JSON.stringify(S)); } catch(e) {}
+  if (cloud) { setCloud('儲存中…'); pushCloud(); }
+};
+const r1 = v => Math.round(v * 10) / 10;
+const shape = id => S.shapes[id] || (S.shapes[id] = {pts:[], closed:false});
+const isDone = id => S.shapes[id] && S.shapes[id].closed && S.shapes[id].pts.length >= 3;
+const colorOf = id => 'var(' + LAYERS.find(l => l[0] === byId[id].layer)[2] + ')';
+const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+function renderList() {
+  const box = $('list'); box.textContent = '';
+  for (const [l, name, c] of LAYERS) {
+    const h = document.createElement('div'); h.className = 'lg';
+    const sw = document.createElement('i'); sw.style.background = 'var(' + c + ')';
+    h.append(sw, name); box.append(h);
+    for (const r of REF.filter(r => r.layer === l)) {
+      const b = document.createElement('button'); b.className = 'item';
+      b.setAttribute('aria-current', r.id === S.cur);
+      const n = document.createElement('span'); n.textContent = r.name || '體表輪廓';
+      const st = document.createElement('small'); const sh = S.shapes[r.id];
+      if (isDone(r.id)) { st.textContent = '完成'; st.className = 'done'; }
+      else st.textContent = sh && sh.pts.length ? sh.pts.length + ' 點' : '';
+      b.append(n, st); b.onclick = () => select(r.id); box.append(b);
+    }
+  }
+  const d = ORDER.filter(isDone).length;
+  $('progbar').style.width = (d / ORDER.length * 100) + '%';
+  $('progtxt').textContent = '已完成 ' + d + ' / ' + ORDER.length + ' 塊';
+}
+
+function renderImg() {
+  const g = $('gimg'); g.textContent = '';
+  const on = PRESETS.filter(([src]) => S.on && S.on[src]);
+  $('empty').hidden = !!img || on.length > 0 || Object.keys(S.shapes).some(k => S.shapes[k].pts.length);
+  const place = (src, iw, ih) => {
+    const fit = Math.min(470 / iw, 770 / ih) * S.tf.s / 100, w = iw * fit, h = ih * fit;
+    const im = el('image', {x: 250 + (470 - w) / 2 + +S.tf.x, y: 30 + (770 - h) / 2 + +S.tf.y, width: w, height: h, opacity: S.tf.op / 100, preserveAspectRatio: 'none'});
+    im.style.mixBlendMode = 'multiply'; im.setAttribute('href', src); g.append(im);
+  };
+  for (const [src] of on) place(src, 597, 800);
+  if (img) place(img.src, img.w, img.h);
+}
+
+function renderRef() {
+  const g = $('gref'); g.textContent = ''; g.style.display = S.showRef ? '' : 'none';
+  for (const r of REF) g.append(el('path', {d: r.d}));
+}
+
+const ptsD = (p, closed) => p.length ? 'M' + p.map(q => q[0] + ',' + q[1]).join('L') + (closed ? 'Z' : '') : '';
+
+function renderShapes() {
+  const g = $('gdone'); g.textContent = ''; g.style.display = S.showDone ? '' : 'none';
+  for (const id of ORDER) {
+    if (id === S.cur || !isDone(id)) continue;
+    const c = colorOf(id);
+    g.append(el('path', {d: ptsD(S.shapes[id].pts, true), fill: c, 'fill-opacity': .18, stroke: c, 'stroke-width': 1.2, 'pointer-events': 'none'}));
+  }
+  const gc = $('gcur'); gc.textContent = '';
+  const sh = shape(S.cur), c = colorOf(S.cur), k = 770 / ($('stage').getBoundingClientRect().height || 770);
+  if (sh.pts.length) {
+    gc.append(el('path', {d: ptsD(sh.pts, sh.closed), fill: sh.closed ? c : 'none', 'fill-opacity': .28, stroke: c, 'stroke-width': 2 * k, 'stroke-linejoin': 'round', 'pointer-events': 'none'}));
+    sh.pts.forEach((q, i) => {
+      const h = el('circle', {cx: q[0], cy: q[1], r: (i === 0 && !sh.closed ? 7 : 5) * k, fill: i === 0 ? c : 'var(--bg)', stroke: c, 'stroke-width': 1.6 * k, 'data-i': i});
+      h.style.cursor = 'grab'; gc.append(h);
+    });
+  }
+  const r = byId[S.cur];
+  $('cur').textContent = r.name || '體表輪廓';
+  const sp = document.createElement('span'); sp.textContent = r.svg; $('cur').append(sp);
+  $('undo').disabled = !sh.pts.length || sh.closed;
+  $('done').disabled = sh.closed || sh.pts.length < 3;
+  $('redo').disabled = !sh.pts.length;
+  $('hint').textContent = sh.closed ? '這塊完成了。可以拖曳點微調，或在左側選下一塊。'
+    : sh.pts.length === 0 ? '沿著「' + (r.name || '體表輪廓') + '」的邊緣，順著同一個方向點一圈。'
+    : sh.pts.length < 3 ? '再點幾個點。轉彎處點密一點，直線處點少一點。'
+    : '點第一個點（實心）或按「完成這塊」把形狀封起來。';
+}
+
+function renderGuide() {
+  const g = $('gguide'); g.textContent = '';
+  const gd = GUIDES[S.cur]; $('tip').textContent = gd ? gd.tip : ''; $('tip').hidden = !gd;
+  if (!gd || S.showGuide === false) return;
+  const c = colorOf(S.cur), k = 770 / ($('stage').getBoundingClientRect().height || 770);
+  g.append(el('path', {d: ptsD(gd.pts, true), fill: c, 'fill-opacity': .1, stroke: c, 'stroke-width': 1.6 * k, 'stroke-dasharray': (6 * k) + ' ' + (4 * k), 'pointer-events': 'none'}));
+}
+function render() { renderList(); renderImg(); renderGuide(); renderShapes(); save(); }
+
+function select(id) { const s = S.shapes[S.cur]; if (s && !s.pts.length) delete S.shapes[S.cur]; S.cur = id; render(); }
+function nextUndone() { const i = ORDER.indexOf(S.cur); return ORDER.slice(i + 1).concat(ORDER.slice(0, i)).find(id => !isDone(id)); }
+function finish() { const sh = shape(S.cur); if (sh.pts.length < 3) return; sh.closed = true; const n = nextUndone(); if (n) S.cur = n; render(); }
+
+const svg = $('stage');
+const toSvg = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [r1(q.x), r1(q.y)]; };
+let drag = null, moved = false, skipClick = false;
+svg.addEventListener('pointerdown', e => {
+  const i = e.target.getAttribute && e.target.getAttribute('data-i');
+  if (i !== null && i !== undefined) {
+    const sh = shape(S.cur);
+    if (+i === 0 && !sh.closed && sh.pts.length >= 3) { skipClick = true; finish(); return; }
+    drag = +i; moved = false; svg.setPointerCapture(e.pointerId); e.preventDefault();
+  } else skipClick = false;
+});
+svg.addEventListener('pointermove', e => { if (drag === null) return; moved = true; shape(S.cur).pts[drag] = toSvg(e); renderShapes(); });
+svg.addEventListener('pointerup', e => { if (drag !== null) { drag = null; skipClick = true; save(); renderList(); } });
+svg.addEventListener('click', e => {
+  if (skipClick) { skipClick = false; return; }
+  if (e.target.getAttribute && e.target.getAttribute('data-i') !== null) return;
+  const sh = shape(S.cur); if (sh.closed) return;
+  sh.pts.push(toSvg(e)); render();
+});
+{
+  const sel = $('move');
+  for (const [l, name] of LAYERS) { const og = document.createElement('optgroup'); og.label = name;
+    for (const r of REF.filter(r => r.layer === l)) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name || '體表輪廓'; og.append(o); }
+    sel.append(og); }
+  sel.onchange = () => {
+    const to = sel.value; sel.value = ''; if (!to || to === S.cur) return;
+    const from = S.cur, a = S.shapes[from], b = S.shapes[to];
+    if (!a || !a.pts.length) { msg('目前這塊還沒有點可以移動。'); return; }
+    S.shapes[to] = a; if (b && b.pts.length) S.shapes[from] = b; else delete S.shapes[from];
+    S.cur = to; render();
+    msg('已把「' + (byId[from].name || '體表輪廓') + '」的形狀改成「' + (byId[to].name || '體表輪廓') + '」' + (b && b.pts.length ? '，兩塊互換了。' : '。'));
+  };
+}
+$('undo').onclick = () => { shape(S.cur).pts.pop(); render(); };
+$('redo').onclick = () => { S.shapes[S.cur] = {pts:[], closed:false}; render(); };
+$('done').onclick = finish;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Enter') { e.preventDefault(); finish(); }
+  else if (e.key === 'Backspace' || ((e.ctrlKey || e.metaKey) && e.key === 'z')) { e.preventDefault(); const sh = shape(S.cur); if (!sh.closed) { sh.pts.pop(); render(); } }
+});
+
+for (const k of ['s','x','y','op']) {
+  const inp = $(k); inp.value = S.tf[k];
+  const show = () => $(k + 'o').textContent = k === 's' || k === 'op' ? S.tf[k] + '%' : S.tf[k];
+  show(); inp.oninput = () => { S.tf[k] = +inp.value; show(); renderImg(); save(); };
+}
+const setZoom = () => { svg.style.height = S.zoom + '%'; $('zo').textContent = S.zoom / 100 + '×'; $('z').value = S.zoom; };
+$('z').oninput = () => { S.zoom = +$('z').value; setZoom(); renderShapes(); save(); };
+$('showref').checked = S.showRef; $('showdone').checked = S.showDone;
+$('showref').onchange = () => { S.showRef = $('showref').checked; renderRef(); save(); };
+$('showguide').checked = S.showGuide !== false;
+$('showguide').onchange = () => { S.showGuide = $('showguide').checked; renderGuide(); save(); };
+$('showdone').onchange = () => { S.showDone = $('showdone').checked; renderShapes(); save(); };
+
+$('imgfile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => {
+    img = {src: rd.result, w: im.naturalWidth, h: im.naturalHeight};
+    try { localStorage.setItem('hotspot-img', JSON.stringify(img)); } catch(err) { msg('底圖太大，重新整理後要再上傳一次（點的資料會保留）。'); }
+    renderImg(); markPreset(); }; im.src = rd.result; };
+  rd.readAsDataURL(f); e.target.value = '';
+};
+for (const [src, name] of PRESETS) {
+  const bt = document.createElement('button'); bt.className = 'b'; bt.textContent = name; bt.dataset.src = src; bt.setAttribute('aria-pressed', 'false');
+  bt.onclick = () => { S.on = S.on || {}; S.on[src] = !S.on[src]; renderImg(); markPreset(); save(); };
+  $('presets').append(bt);
+}
+const markPreset = () => { for (const bt of $('presets').children) { const v = !!(S.on && S.on[bt.dataset.src]); bt.classList.toggle('p', v); bt.setAttribute('aria-pressed', v); } };
+markPreset();
+$('imgclear').onclick = () => { img = null; try { localStorage.removeItem('hotspot-img'); } catch(e) {} renderImg(); markPreset(); };
+
+function samplePath(d, n) {
+  const first = d.replace(/^\s*M/, 'M').split(/(?=M)/)[0];
+  const p = el('path', {d: first}); svg.append(p);
+  const L = p.getTotalLength(), out = [];
+  for (let i = 0; i < n; i++) { const q = p.getPointAtLength(L * i / n); out.push([r1(q.x), r1(q.y)]); }
+  p.remove(); return out;
+}
+$('fromv1').onclick = () => {
+  let c = 0;
+  for (const r of REF) {
+    const sh = S.shapes[r.id]; if (sh && sh.pts.length) continue;
+    const L = (() => { const p = el('path', {d: r.d}); svg.append(p); const l = p.getTotalLength(); p.remove(); return l; })();
+    S.shapes[r.id] = {pts: samplePath(r.d, Math.max(10, Math.min(36, Math.round(L / 22)))), closed: true}; c++;
+  }
+  render(); msg(c ? '已轉換 ' + c + ' 塊。選一塊結構，把點拖到底圖的邊緣。' : '每一塊都已經有形狀了，沒有覆蓋。');
+};
+
+function buildSvg() {
+  const today = new Date().toISOString().slice(0, 10);
+  let s = '<?xml version="1.0" encoding="UTF-8"?>\n<!-- 柴犬右後肢點擊區（外側視角），' + today + ' 由點擊區描圖工具匯出。座標系與 App 相同，請勿改 viewBox。 -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="250 30 470 770">\n';
+  for (const l of EXPORT_ORDER) {
+    const ids = REF.filter(r => r.layer === l && isDone(r.id));
+    s += '  <g id="layer-' + l + '">\n';
+    for (const r of ids) s += '    <path id="' + r.svg + '" d="' + ptsD(S.shapes[r.id].pts, true) + '"/>\n';
+    s += '  </g>\n';
+  }
+  return s + '</svg>\n';
+}
+const msg = t => $('msg').textContent = t;
+let dl = null; Promise.resolve(window.claude?.use?.('downloads')).then(d => dl = d || null).catch(() => {});
+$('exp').onclick = async () => {
+  const s = buildSvg(); $('raw').value = s;
+  const miss = ORDER.filter(id => !isDone(id)).map(id => byId[id].name || '體表輪廓');
+  const note = miss.length ? '還沒完成 ' + miss.length + ' 塊：' + miss.slice(0, 6).join('、') + (miss.length > 6 ? '…' : '') + '。' : '全部完成。';
+  if (dl) {
+    try { await dl.save({filename: 'hindlimb_lateral_hotspots.svg', data: s}); msg('已存檔。' + note); }
+    catch (e) { msg((e && e.code === 'declined' ? '已取消存檔。' : '這裡無法直接存檔，請展開下方原始碼複製。') + note); $('rawbox').open = true; }
+  } else { msg('這裡無法直接存檔，請展開下方原始碼複製。' + note); $('rawbox').open = true; }
+};
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('raw').value || buildSvg()); msg('已複製。'); } catch(e) { $('raw').select(); msg('請按 Ctrl+C（Mac：⌘C）複製已選取的文字。'); } };
+$('rawbox').addEventListener('toggle', () => { if ($('rawbox').open && !$('raw').value) $('raw').value = buildSvg(); });
+
+$('svgfile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const doc = new DOMParser().parseFromString(t, 'image/svg+xml'); let c = 0;
+    for (const r of REF) {
+      const p = doc.getElementById(r.svg); if (!p) continue;
+      const d = p.getAttribute('d') || '';
+      const simple = /^[\sMLZ0-9.,\-]+$/.test(d);
+      const pts = simple ? (d.split(/[MZ]/)[1] || '').split('L').map(s => s.trim().split(/[\s,]+/).map(Number)).filter(q => q.length === 2 && q.every(isFinite)) : samplePath(d, 24);
+      if (pts.length >= 3) { S.shapes[r.id] = {pts, closed: true}; c++; }
+    }
+    render(); msg(c ? '已匯入 ' + c + ' 塊。' : '檔案裡沒有找到對應的結構 id。');
+  });
+  e.target.value = '';
+};
+
+let clearArm = null;
+$('clearall').onclick = () => {
+  const b = $('clearall');
+  if (!clearArm) { b.textContent = '確定要刪除全部點？再按一次'; b.classList.add('p'); clearArm = setTimeout(() => { clearArm = null; b.textContent = '全部清除，重新描'; b.classList.remove('p'); }, 4000); return; }
+  clearTimeout(clearArm); clearArm = null; b.textContent = '全部清除，重新描'; b.classList.remove('p');
+  S.shapes = {}; S.cur = ORDER[0]; render(); msg('已清除全部形狀，底圖和設定保留。');
+};
+new ResizeObserver(() => { renderGuide(); renderShapes(); }).observe($('stagebox'));
+setZoom(); renderRef(); lastSer = ser(); render();
+(async () => {
+  const to = setTimeout(() => { if (!cloud) { cloudInit = true; lastSer = ''; save(); setCloud('沒有連上雲端，只存在這個瀏覽器'); } }, 10000);
+  let db = null; try { db = await (window.claude?.use?.('db')); } catch(e) {}
+  if (!db) { clearTimeout(to); cloudInit = true; lastSer = ''; save(); setCloud('沒有連上雲端，只存在這個瀏覽器'); return; }
+  try {
+    const snap = await db.doc('work/hindlimb').get();
+    const r = snap.exists ? snap.data() : null;
+    if (r && (r.updated || 0) > (S.updated || 0)) {
+      S.shapes = unpackShapes(r.shapes); if (r.tf) S.tf = Object.assign(S.tf, r.tf); S.on = r.on || {}; if (r.cur && byId[r.cur]) S.cur = r.cur; S.updated = r.updated;
+      for (const k of ['s','x','y','op']) { $(k).value = S.tf[k]; $(k + 'o').textContent = k === 's' || k === 'op' ? S.tf[k] + '%' : S.tf[k]; }
+      markPreset(); lastSer = ser(); try { localStorage.setItem('hotspot-state', JSON.stringify(S)); } catch(e) {}
+      cloud = db; clearTimeout(to); cloudInit = true; render(); setCloud('已從雲端載入');
+    } else { cloud = db; clearTimeout(to); cloudInit = true; setCloud('已連上雲端'); lastSer = ''; save(); }
+  } catch(e) { clearTimeout(to); cloudInit = true; lastSer = ''; save(); setCloud('雲端讀取失敗，只存在這個瀏覽器'); }
+})();
+}
+</script>
