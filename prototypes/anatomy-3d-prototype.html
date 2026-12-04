@@ -1,0 +1,371 @@
+<title>柴柴身體地圖 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday 學習工具，延續 2D 雛形「柴柴身體地圖」
+   IDEA 解剖教室裡可以拿在手上轉的後肢模型，一層層拆開
+   PICTURE 可旋轉的右後肢 3D 場景（示意幾何），點結構帶出資料庫內容
+   COLOUR 同 2D 雛形：灰綠底、深青色主色、骨色與肌肉紅
+   TYPE Noto Sans TC + IBM Plex Mono（只用在 id）
+   LAYOUT 桌機：左側圖層／結構清單、中間 3D、右側說明；手機：3D 在上，控制與說明往下排 */
+:root{
+  --bg:#EEF2F1; --surface:#FFFFFF; --sunken:#E3E9E8; --ink:#1B282C; --muted:#56666B; --line:#CFD8D7;
+  --accent:#1E6B74; --accent-soft:#D5E9EB; --on-accent:#FFFFFF;
+  --warn:#A63C25; --warn-bg:#FBEAE4; --safe:#7A5200; --safe-bg:#FFF1CF;
+  --canvas:#F8FAF9; --scene-bg:#F4F7F6;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111819; --surface:#1A2325; --sunken:#222D30; --ink:#E4EBEA; --muted:#9AA9AC; --line:#2F3C3F;
+  --accent:#62B4BD; --accent-soft:#1F3A3E; --on-accent:#0E1A1C;
+  --warn:#F08C72; --warn-bg:#3A221C; --safe:#E9C46A; --safe-bg:#352C17;
+  --canvas:#162022; --scene-bg:#152022; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111819; --surface:#1A2325; --sunken:#222D30; --ink:#E4EBEA; --muted:#9AA9AC; --line:#2F3C3F;
+  --accent:#62B4BD; --accent-soft:#1F3A3E; --on-accent:#0E1A1C;
+  --warn:#F08C72; --warn-bg:#3A221C; --safe:#E9C46A; --safe-bg:#352C17;
+  --canvas:#162022; --scene-bg:#152022; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.6 var(--f-body);overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:18px max(3vw,16px,env(safe-area-inset-right,0px)) 40px max(3vw,16px,env(safe-area-inset-left,0px))}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;margin-bottom:14px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:900}
+h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:6px}
+.proto{font-size:13px;color:var(--safe);background:var(--safe-bg);border-radius:8px;padding:6px 12px;max-width:36em}
+.grid{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;gap:14px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.label{font-size:13px;color:var(--muted);font-weight:700;margin:0 0 8px}
+.layers{display:grid;gap:6px;margin-bottom:12px}
+.layer-btn{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.layer-btn i{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.2)}
+.layer-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.list{max-height:330px;overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.list h3{font-size:13px;color:var(--muted);margin:8px 0 4px;font-weight:700}
+.list button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:5px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.list button:hover{background:var(--sunken)}
+.list button[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.stage{position:relative;height:min(72vh,680px);min-height:420px;border-radius:14px;border:1px solid var(--line);background:var(--scene-bg);overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.views{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.views button{border:0;background:transparent;border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;color:var(--muted);min-height:32px}
+.views button:hover{color:var(--ink);background:var(--sunken)}
+.hint{position:absolute;left:10px;bottom:10px;font-size:13px;color:var(--muted);background:var(--surface);padding:4px 10px;border-radius:999px;border:1px solid var(--line);max-width:calc(100% - 20px)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:3px 9px;border-radius:6px;white-space:nowrap;transform:translate(12px,-120%)}
+.badge{position:absolute;left:10px;top:10px;font-size:13px;background:var(--warn-bg);color:var(--warn);padding:4px 10px;border-radius:999px;font-weight:700}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:15px}
+#info h2{font-size:24px;line-height:1.2;margin:0;letter-spacing:-.01em}
+#info .alt{color:var(--muted);font-size:14px;margin:2px 0 0}
+#info .id{font:500 13px var(--f-mono);color:var(--muted);margin:8px 0 0;overflow-wrap:anywhere}
+#info p{margin:10px 0}
+#info dl{margin:10px 0 0;display:grid;gap:8px}
+#info dt{font-size:13px;color:var(--muted);font-weight:700}
+#info dd{margin:0;font-size:15px}
+#info ul{margin:2px 0 0;padding-left:1.2em}
+.tag{display:inline-block;font-size:13px;border-radius:6px;padding:1px 7px;background:var(--sunken);color:var(--muted);margin-left:6px}
+.note{font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.safety{background:var(--safe-bg);color:var(--safe);border-radius:8px;padding:8px 10px;font-size:14px}
+.glb{margin-top:14px}
+.glb details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.glb summary{cursor:pointer;font-weight:700}
+.glb .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--on-accent);min-height:44px}
+.btn.ghost{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.glb pre{font:13px/1.5 var(--f-mono);background:var(--sunken);border-radius:8px;padding:8px 10px;overflow-x:auto;max-height:220px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.glb p{font-size:14px;color:var(--muted);margin:8px 0 0}
+@media (max-width:1080px){.grid{grid-template-columns:220px minmax(0,1fr)}#info{grid-column:1 / -1}}
+@media (max-width:700px){.badge{display:none}.grid{grid-template-columns:minmax(0,1fr)}.stage{order:-1;height:62vh;min-height:360px}.list{max-height:240px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>柴柴身體地圖 3D<small>右後肢・可旋轉、分層、點選（技術雛形）</small></h1>
+    <div class="proto">圖形是<strong>示意幾何</strong>，位置與形狀不是解剖精確，只用來驗證 3D 互動。內容僅供學習與照護，不做診斷。</div>
+  </header>
+
+  <div class="grid">
+    <aside class="panel" aria-label="圖層與結構">
+      <p class="label">看到哪一層</p>
+      <div class="layers" id="layers"></div>
+      <label class="chk"><input type="checkbox" id="ghost" checked> 上面的圖層半透明</label>
+      <label class="chk"><input type="checkbox" id="pins" checked> 顯示觸診點</label>
+      <label class="chk"><input type="checkbox" id="labels"> 只看已選的結構</label>
+      <div class="list" id="list"></div>
+    </aside>
+
+    <div class="stage" id="stage">
+      <div class="loading" id="loading">正在載入 3D 引擎…</div>
+      <span class="badge">示意・非解剖精確</span>
+      <div class="views" role="group" aria-label="視角">
+        <button data-v="lat">外側</button><button data-v="cr">前面</button><button data-v="cd">後面</button><button data-v="med">內側</button><button data-v="dor">上面</button>
+      </div>
+      <div class="hint" id="hint">拖曳旋轉・滾輪或雙指縮放・點一下看說明</div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+
+    <section class="panel" id="info" aria-live="polite"></section>
+  </div>
+
+  <div class="glb">
+    <details id="glbBox">
+      <summary>載入自己的 3D 模型（GLB／glTF）</summary>
+      <p>把 Blender 匯出的 .glb 拖進上面的 3D 畫面，或按下面的按鈕。檔案只在你的瀏覽器裡處理，不會上傳。物件名稱照「資料庫 id 把第一個點換成底線」命名，例如 <code>bone_femur</code>、<code>muscle_gluteus_medius</code>，就會接上資料庫內容並取代同名的示意幾何。只載入確認過授權的模型。</p>
+      <div class="row">
+        <label class="btn" for="file" style="display:inline-flex;align-items:center">選擇 GLB 檔</label>
+        <input type="file" id="file" accept=".glb,.gltf" hidden>
+        <button class="btn ghost" id="clearGlb" hidden>移除載入的模型</button>
+        <label class="chk" id="hideSchemaWrap" hidden><input type="checkbox" id="hideSchema"> 隱藏所有示意幾何</label>
+      </div>
+      <pre id="glbLog" hidden></pre>
+    </details>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+/* ---------- 內容資料：與 2D 雛形相同（正式版從 data/*.json 產生的 kb.bundle.json 讀） ---------- */
+const D={"bone.os_coxae":{"kind":"bone","layer":"skeleton","name":"髖骨","alt":"Os coxae・Hip bone","aka":"骨盆","sum":"髖骨左右各一，由髂骨、坐骨、恥骨長在一起而成，和薦骨合起來就是骨盆。它上面的凹窩（髖臼）承接股骨頭。","land":[["髂嵴",true],["髖臼",false],["坐骨結節",true]]},"bone.femur":{"kind":"bone","layer":"skeleton","name":"股骨","alt":"Os femoris・Femur","aka":"大腿骨","sum":"股骨是大腿裡最長的一根骨頭，上端和骨盆組成髖關節，下端和脛骨、膝蓋骨組成膝關節。後腳往前推的力量大多經過它傳到身體。","land":[["股骨頭",false],["大轉子",true],["股骨滑車（滑車溝）",false],["內髁",true],["外髁",true]]},"bone.patella":{"kind":"bone","layer":"skeleton","name":"髕骨","alt":"Patella","aka":"膝蓋骨","sum":"髕骨就是膝蓋骨，是包在股四頭肌肌腱裡的一顆小骨頭，平常在股骨前方的溝槽裡上下滑動，幫大腿肌肉把力量傳到小腿。","land":[]},"bone.tibia":{"kind":"bone","layer":"skeleton","name":"脛骨與腓骨","alt":"Tibia & Fibula","aka":"小腿骨","sum":"小腿有兩根骨頭：前面粗的是脛骨，負責承重；後外側細的是腓骨，主要給肌肉附著。","land":[["脛骨粗隆",true]]},"bone.tarsus":{"kind":"bone","layer":"skeleton","name":"跗骨（含跟骨）","alt":"Ossa tarsi・Calcaneus","aka":"飛節","sum":"跗骨是後腳「飛節」那一團小骨頭，相當於人的腳踝。往後凸出的尖角是跟骨結節，相當於人的腳跟，跟腱就接在這裡。","land":[["跟骨結節",true]]},"bone.metatarsus":{"kind":"bone","layer":"skeleton","name":"蹠骨與趾骨","alt":"Metatarsus & Phalanges","aka":"後腳掌","sum":"從飛節往下到腳趾的細長骨頭是蹠骨，再往下是趾骨。狗狗是用腳趾著地走路的。","land":[]},"joint.coxofemoral":{"kind":"joint","layer":"skeleton","name":"髖關節","alt":"Articulatio coxae・Hip joint","sum":"髖關節是股骨頭卡進骨盆髖臼形成的球窩關節，可以前後擺動，也能向外張開和旋轉。後腳的推力從這裡傳到身體。","bones":["bone.os_coxae","bone.femur"],"rom":[["屈曲","50°","± 2"],["伸展","162°","± 3"]],"romNote":"參考其他品種：拉布拉多（n=16，量角器、側臥）。柴犬尚無專屬資料。"},"joint.stifle":{"kind":"joint","layer":"skeleton","name":"膝關節","alt":"Articulatio genus・Stifle","sum":"膝關節由股骨、脛骨和膝蓋骨組成，裡面有前後十字韌帶把股骨和脛骨綁在一起，避免小腿骨前後滑動。","bones":["bone.femur","bone.tibia","bone.patella"],"rom":[["屈曲","42°","± 2"],["伸展","162°","± 3"]],"romNote":"參考其他品種：拉布拉多（數值待核對原文）。柴犬尚無專屬資料。"},"muscle.gluteus_medius":{"kind":"muscle","layer":"superficial_muscle","name":"臀中肌","alt":"M. gluteus medius","sum":"臀中肌是屁股上方最大塊的肌肉，從骨盆連到大腿骨上端。它負責把後腳往後蹬，是走路、跑步和上樓時主要的推進肌肉之一。","o":[["bone.os_coxae","髂骨臀面與髂嵴"]],"i":[["bone.femur","股骨大轉子"]],"act":["伸展髖關節（把後腳往後推）","把後腳向外張開"],"nerve":"臀前神經（L6–S1，待核對）"},"muscle.gluteus_superficialis":{"kind":"muscle","layer":"superficial_muscle","name":"臀淺肌","alt":"M. gluteus superficialis","sum":"臀淺肌在臀中肌的後方，比較薄，從薦骨一帶斜斜連到大腿骨上段。","o":[["bone.os_coxae","薦骨與尾椎外側、臀筋膜（附近）"]],"i":[["bone.femur","股骨第三轉子"]],"act":["伸展髖關節","把後腳向外張開"],"nerve":"臀後神經"},"muscle.tensor_fasciae_latae":{"kind":"muscle","layer":"superficial_muscle","name":"闊筋膜張肌","alt":"M. tensor fasciae latae","sum":"在大腿前上方的三角形肌肉，連到大腿外側一大片筋膜，幫忙把後腳往前帶。","o":[["bone.os_coxae","髂骨前下方（髂結節）"]],"i":[["bone.patella","經闊筋膜連到膝蓋前方"]],"act":["屈曲髖關節（把後腳往前帶）","伸展膝關節"],"nerve":"臀前神經"},"muscle.sartorius":{"kind":"muscle","layer":"superficial_muscle","name":"縫匠肌","alt":"M. sartorius","sum":"大腿最前緣的一條帶狀肌肉，從骨盆前端一路延伸到膝蓋。","o":[["bone.os_coxae","髂嵴與髂骨前緣"]],"i":[["bone.patella","膝蓋骨與脛骨內側"]],"act":["屈曲髖關節"],"nerve":"股神經"},"muscle.biceps_femoris":{"kind":"muscle","layer":"superficial_muscle","name":"股二頭肌","alt":"M. biceps femoris","sum":"大腿外側最大的一片肌肉，從屁股後下方的坐骨一直蓋到膝蓋和小腿。","o":[["bone.os_coxae","坐骨結節"]],"i":[["bone.tibia","膝蓋前方的韌帶與脛骨"],["bone.tarsus","經跟腱到跟骨結節"]],"act":["伸展髖關節","前段幫忙伸膝、後段幫忙屈膝","伸展飛節"],"nerve":"坐骨神經"},"muscle.semitendinosus":{"kind":"muscle","layer":"superficial_muscle","name":"半腱肌","alt":"M. semitendinosus","sum":"大腿最後緣的長條肌肉，摸屁股後下方、大腿後面會碰到它。","o":[["bone.os_coxae","坐骨結節"]],"i":[["bone.tibia","脛骨內側"],["bone.tarsus","跟骨結節"]],"act":["伸展髖關節","屈曲膝關節","伸展飛節"],"nerve":"坐骨神經"},"muscle.gastrocnemius":{"kind":"muscle","layer":"superficial_muscle","name":"腓腸肌","alt":"M. gastrocnemius","sum":"小腿後方鼓起來的肌肉，就是狗狗的「小腿肚」，往下變成跟腱接到跟骨。","o":[["bone.femur","股骨下端後方（內、外髁上方）"]],"i":[["bone.tarsus","跟骨結節（經跟腱）"]],"act":["伸展飛節（腳掌往後蹬）","屈曲膝關節"],"nerve":"脛神經"},"muscle.gluteus_profundus":{"kind":"muscle","layer":"deep_muscle","name":"臀深肌","alt":"M. gluteus profundus","sum":"藏在臀中肌底下、緊貼髖關節的小肌肉。","o":[["bone.os_coxae","髂骨體與坐骨棘"]],"i":[["bone.femur","股骨大轉子"]],"act":["伸展髖關節","把後腳往內轉"],"nerve":"臀前神經"},"muscle.vastus_lateralis":{"kind":"muscle","layer":"deep_muscle","name":"股外側肌","alt":"M. vastus lateralis（股四頭肌）","sum":"股四頭肌的一部分，貼在股骨外側。股四頭肌的肌腱包著膝蓋骨，負責把膝蓋伸直。","o":[["bone.femur","股骨上段外側"]],"i":[["bone.patella","經膝蓋骨與髕韌帶到脛骨粗隆"]],"act":["伸展膝關節"],"nerve":"股神經"},"muscle.semimembranosus":{"kind":"muscle","layer":"deep_muscle","name":"半膜肌","alt":"M. semimembranosus","sum":"在半腱肌內側、比較深的大腿後肌。","o":[["bone.os_coxae","坐骨結節"]],"i":[["bone.femur","股骨內側髁"],["bone.tibia","脛骨內側髁"]],"act":["伸展髖關節","膝關節的屈曲或伸展（依姿勢）"],"nerve":"坐骨神經"},"muscle.cranial_tibial":{"kind":"muscle","layer":"deep_muscle","name":"脛前肌","alt":"M. tibialis cranialis","sum":"小腿前方的肌肉，負責把腳掌往上勾。","o":[["bone.tibia","脛骨上段前外側"]],"i":[["bone.metatarsus","第一、二蹠骨上端"]],"act":["屈曲飛節（腳掌往上勾）"],"nerve":"腓總神經"},"palpation.greater_trochanter":{"kind":"palp","name":"大轉子","alt":"Greater trochanter","target":"bone.femur","sum":"大轉子是股骨上端外側的骨頭突起，從體表就摸得到，是找髖關節位置的好地標。","how":"狗狗站著時，手掌貼著大腿外側，從屁股往下慢慢摸，大約在大腿上段會摸到一個硬硬的骨頭突起。左右兩邊都摸看看，感覺一下位置是否相近。"},"palpation.patella":{"kind":"palp","name":"膝蓋骨","alt":"Patella","target":"bone.patella","sum":"膝蓋骨在大腿和小腿交接處的正前方，會隨著膝蓋彎曲上下移動。","how":"狗狗站著時，手輕放在膝蓋前方（大腿和小腿交接的前面），可以感覺到一顆小小、硬硬的骨頭。"},"palpation.calcaneal_tuber":{"kind":"palp","name":"跟骨結節","alt":"Tuber calcanei","target":"bone.tarsus","sum":"跟骨結節是後腳往後凸出的尖角（飛節）最尖的地方，相當於人的腳跟。","how":"沿著小腿後方往下摸，跟腱的最下端會碰到一個尖尖的骨頭，那就是跟骨結節。"},"muscle.fibularis_longus":{"kind":"muscle","layer":"superficial_muscle","name":"腓骨長肌","alt":"M. fibularis longus","sum":"小腿外側的細長肌肉，夾在脛前肌和腓腸肌之間，肌腱繞到腳掌底下。","o":[["bone.tibia","脛骨與腓骨上端外側"]],"i":[["bone.metatarsus","經腳掌底到第四跗骨與蹠骨"]],"act":["屈曲飛節","把腳掌往內轉"],"nerve":"腓總神經"},"muscle.piriformis":{"kind":"muscle","layer":"deep_muscle","name":"梨狀肌","alt":"M. piriformis","sum":"在臀深肌後方的小肌肉，從薦骨連到大轉子，幫忙把後腳往外張。","o":[["bone.os_coxae","薦骨與第一尾椎外側（附近）"]],"i":[["bone.femur","股骨大轉子"]],"act":["伸展髖關節","把後腳向外張開"],"nerve":"臀後神經"},"muscle.quadratus_femoris":{"kind":"muscle","layer":"deep_muscle","name":"股方肌","alt":"M. quadratus femoris","sum":"短短厚厚的長方形小肌肉，躲在股二頭肌底下、股骨上端後方，肌纖維和大腿骨垂直。","o":[["bone.os_coxae","坐骨腹側面"]],"i":[["bone.femur","股骨轉子窩附近"]],"act":["把後腳往外旋轉","協助伸展髖關節"],"nerve":"坐骨神經的分支"},"muscle.rectus_femoris":{"kind":"muscle","layer":"deep_muscle","name":"股直肌","alt":"M. rectus femoris（股四頭肌）","sum":"股四頭肌最前面的一條，圓圓的紡錘形，從骨盆跨過髖關節一路到膝蓋骨，所以同時管髖和膝。","o":[["bone.os_coxae","髂骨（髖臼前方）"]],"i":[["bone.patella","經膝蓋骨與髕韌帶到脛骨粗隆"]],"act":["伸展膝關節","屈曲髖關節"],"nerve":"股神經"},"muscle.adductor":{"kind":"muscle","layer":"deep_muscle","name":"內收肌","alt":"M. adductor","sum":"主要在大腿內側，從外側看只露出股骨後方的一小段。負責把後腳往身體中線夾。","o":[["bone.os_coxae","骨盆底（恥骨與坐骨腹側）"]],"i":[["bone.femur","股骨後面整條"]],"act":["把後腳往內夾","協助伸展髖關節"],"nerve":"閉孔神經"},"muscle.lateral_digital_flexor":{"kind":"muscle","layer":"deep_muscle","name":"外側趾屈肌","alt":"M. flexor digitorum lateralis","sum":"小腿後方深處的肌肉，肌腱從飛節後面繞到腳趾底下，讓腳趾往下抓地。","o":[["bone.tibia","脛骨與腓骨後面上段"]],"i":[["bone.metatarsus","趾骨末節底面"]],"act":["屈曲腳趾","伸展飛節"],"nerve":"脛神經"},"muscle.popliteus":{"kind":"muscle","layer":"deep_muscle","name":"膕肌","alt":"M. popliteus","sum":"膝蓋正後方的小三角形肌肉，幫忙彎膝和轉小腿。","o":[["bone.femur","股骨外髁"]],"i":[["bone.tibia","脛骨後面上段"]],"act":["屈曲膝關節","把小腿往內轉"],"nerve":"脛神經"}}
+;
+const SAFETY='只用輕柔的力道認識位置，不要按壓或推動。狗狗如果閃躲、回頭或發出聲音就停止，並告訴獸醫。';
+const LAYERS=[
+  {k:'surface',n:'外觀（皮毛輪廓）',c:'#D98A3D'},
+  {k:'superficial_muscle',n:'淺層肌肉',c:'#C85A60'},
+  {k:'deep_muscle',n:'深層肌肉',c:'#93404F'},
+  {k:'skeleton',n:'骨骼與關節',c:'#EDE3CC'}];
+const LI=Object.fromEntries(LAYERS.map((l,i)=>[l.k,i]));
+const COL={bone:0xEDE3CC,joint:0x7FA7B0,gluteal:0xC85A60,caudal:0xB04A5C,cranial:0xD87766,crus:0xBF6470,deep:0x93404F,fur:0xD98A3D,ctx:0xB8C2C1,pin:0x1E6B74};
+
+if(!window.THREE){document.getElementById('loading').textContent='3D 引擎載入失敗，請檢查網路後重新整理。';}
+else start();
+
+function start(){
+const T=THREE,V=(x,y,z=0)=>new T.Vector3(x,y,z);
+const stage=document.getElementById('stage'),tip=document.getElementById('tip');
+document.getElementById('loading').remove();
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const scene=new T.Scene();
+const camera=new T.PerspectiveCamera(35,1,0.5,500);
+const controls=new T.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.target.set(2,25,0);controls.minDistance=18;controls.maxDistance=160;
+scene.add(new T.HemisphereLight(0xffffff,0x8a9a98,0.85));
+const sun=new T.DirectionalLight(0xffffff,0.75);sun.position.set(30,60,50);scene.add(sun);
+const fill=new T.DirectionalLight(0xffffff,0.3);fill.position.set(-40,10,-30);scene.add(fill);
+
+/* ---------- 幾何工具：沿曲線放樣，截面是可壓扁的橢圓 ---------- */
+function loft(pts,rFn,seg=36,rad=18){
+  const curve=new T.CatmullRomCurve3(pts.map(p=>V(...p)));
+  const pos=[],idx=[],Z=V(0,0,1),X=V(1,0,0);
+  const ring=(s)=>{const p=curve.getPointAt(s),t=curve.getTangentAt(s);
+    let u=new T.Vector3().crossVectors(t,Z);if(u.lengthSq()<1e-4)u.crossVectors(t,X);u.normalize();
+    const v=new T.Vector3().crossVectors(u,t).normalize();const [rw,rt]=rFn(s);
+    for(let j=0;j<rad;j++){const a=j/rad*Math.PI*2;const q=p.clone().addScaledVector(u,Math.cos(a)*rw).addScaledVector(v,Math.sin(a)*rt);pos.push(q.x,q.y,q.z);}
+    return p;};
+  let p0,p1;
+  for(let i=0;i<=seg;i++){const p=ring(i/seg);if(i===0)p0=p;if(i===seg)p1=p;}
+  for(let i=0;i<seg;i++)for(let j=0;j<rad;j++){const a=i*rad+j,b=i*rad+(j+1)%rad,c=a+rad,d=b+rad;idx.push(a,c,b,b,c,d);}
+  const c0=pos.length/3;pos.push(p0.x,p0.y,p0.z);const c1=c0+1;pos.push(p1.x,p1.y,p1.z);
+  for(let j=0;j<rad;j++){idx.push(c0,(j+1)%rad,j);idx.push(c1,seg*rad+j,seg*rad+(j+1)%rad);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+const spindle=(w,t,e0=.25,e1=.25,pw=.7)=>s=>{const k=Math.pow(Math.sin(Math.PI*s),pw),m=s<.5?e0:e1,r=m+(1-m)*k;return [w*r,t*r];};
+const shaft=(a,m,b)=>s=>{const r=s<.5?a+(m-a)*Math.min(1,s/.25):b+(m-b)*Math.min(1,(1-s)/.25);return [r,r];};
+const ell=(c,r)=>{const g=new T.SphereGeometry(1,24,16);g.scale(...r);g.translate(...c);return g;};
+
+/* ---------- 物件登記 ---------- */
+const byId={},pickables=[],schema=new T.Group();scene.add(schema);
+function add(id,layer,geo,color,opt={}){
+  const mat=new T.MeshStandardMaterial({color,roughness:opt.rough??.62,metalness:0,transparent:true,opacity:1,side:opt.side??T.FrontSide});
+  const m=new T.Mesh(geo,mat);m.userData={id,layer,base:color,pick:!!id&&!opt.ctx};
+  schema.add(m);if(id){(byId[id]=byId[id]||[]).push(m);}if(m.userData.pick)pickables.push(m);return m;}
+
+/* 骨骼（右後肢，x 往頭、y 往上、z 往外側；單位約公分） */
+const B='skeleton';
+add('bone.os_coxae',B,loft([[0.2,40.6,-.7],[5,43.4,-1.1],[9.5,45.8,-1.6],[13,47.4,-2]],s=>[0.9+2.4*Math.pow(s,1.2)*(s>.85?(1-(s-.85)/.15*.55):1),.45]),COL.bone);
+add('bone.os_coxae',B,loft([[0,39.6,-.6],[-4.5,38.6,-1],[-8.6,37.6,-1.3]],s=>[.8+.7*s,.55]),COL.bone);
+add('bone.os_coxae',B,ell([-9.2,37.4,-1.2],[1.3,1.0,.9]),COL.bone);
+add('bone.os_coxae',B,loft([[.6,39,-.8],[.8,37.4,-2.6],[-1.2,36.2,-4.6]],()=>[.45,.4]),COL.bone);
+add('bone.os_coxae',B,loft([[-8.4,37,-1.4],[-5,36.2,-3.4],[-1.2,36.2,-4.6]],()=>[.4,.35]),COL.bone);
+{const g=new T.TorusGeometry(1.25,.32,10,28);g.translate(0,40,-.2);add('bone.os_coxae',B,g,COL.bone);}
+add('bone.femur',B,loft([[-.2,40.4,0],[1.9,32,.1],[3.7,23.6,.1]],shaft(1.25,.78,1.25)),COL.bone);
+add('bone.femur',B,loft([[-.1,40.2,-.1],[.3,40.2,-1.3]],()=>[.62,.62]),COL.bone);
+add('bone.femur',B,ell([.35,40.1,-1.35],[1.1,1.1,1.1]),COL.bone);
+add('bone.femur',B,ell([-1,41.5,.4],[.95,1.2,.85]),COL.bone);
+add('bone.femur',B,ell([3.6,23.3,.8],[1.15,1.05,.75]),COL.bone);
+add('bone.femur',B,ell([3.6,23.3,-.8],[1.15,1.05,.75]),COL.bone);
+add('bone.patella',B,ell([5.4,24.6,0],[.55,1.05,.6]),COL.bone);
+add('bone.tibia',B,loft([[3.9,22.2,0],[.6,14.6,.1],[-2.7,7.6,.2]],shaft(1.45,.66,.95)),COL.bone);
+add('bone.tibia',B,ell([4.7,21.4,0],[.65,.9,.55]),COL.bone);
+add('bone.tibia',B,loft([[2.9,21.6,1.2],[.2,14.6,1.15],[-2.6,7.9,.95]],shaft(.38,.24,.36)),COL.bone);
+add('bone.tarsus',B,loft([[-2.5,7.2,.4],[-4.3,8.4,.4],[-5.7,9.4,.4]],()=>[.62,.62]),COL.bone);
+add('bone.tarsus',B,ell([-6,9.6,.4],[.75,.75,.7]),COL.bone);
+[[-2.6,6.6,0,.95],[-2,5.5,.3,.75],[-2.2,5.4,-.5,.7]].forEach(([x,y,z,r])=>add('bone.tarsus',B,ell([x,y,z],[r,r*.85,r]),COL.bone));
+[-1,-.35,.35,1].forEach((z,i)=>{const L=i===0||i===3?.15:0;
+  add('bone.metatarsus',B,loft([[-1.7+L,5,z*.9],[-.6,3,z],[.2+L,1.2,z*1.05]],shaft(.36,.24,.34)),COL.bone);
+  add('bone.metatarsus',B,loft([[.4+L,1.1,z*1.05],[1.6+L,.75,z*1.08],[2.8+L,.45,z*1.1],[3.4+L,.15,z*1.1]],shaft(.3,.2,.16)),COL.bone);});
+/* 關節：可點的半透明球 */
+for(const [id,c,r] of [['joint.coxofemoral',[0,40,.1],1.9],['joint.stifle',[3.9,23,.1],1.7]]){
+  const m=add(id,B,ell(c,[r,r,r]),COL.joint);m.material.opacity=.5;m.material.depthWrite=false;m.userData.joint=true;}
+/* 參考用：薦骨、腰椎、尾椎（灰色、不能點） */
+{const ctx=(g)=>add(null,B,g,COL.ctx,{ctx:true});
+ ctx(loft([[-6,46.6,-4.6],[0,47.6,-4.6],[5,48.4,-4.6]],()=>[1.6,1.4]));
+ for(let i=0;i<4;i++)ctx(ell([8+i*3.4,49+i*.25,-4.6],[1.4,1.25,1.25]));
+ for(let i=0;i<5;i++)ctx(ell([-8-i*2.3,46.2-i*.55,-4.6],[1,.75-.08*i,.75-.08*i]));}
+
+/* 肌肉：示意的紡錘形，z 值越大越靠外側 */
+const MU=[
+ ['muscle.gluteus_medius','superficial_muscle','gluteal',[[12.4,46.2,1.6],[6.2,45,2.4],[.2,42.4,2.2]],[3.2,1.1,.6,.3]],
+ ['muscle.gluteus_superficialis','superficial_muscle','gluteal',[[-4.4,46.2,1.2],[-3.3,42.6,2.6],[-1.3,38.6,2.6]],[2,.8,.6,.3]],
+ ['muscle.tensor_fasciae_latae','superficial_muscle','cranial',[[12.2,44,1],[10.2,38.2,2.4],[7.9,32,2.4]],[2.6,.7,.4,.5]],
+ ['muscle.sartorius','superficial_muscle','cranial',[[13.6,46.2,.2],[11.4,38.4,.9],[7.8,28.6,.7],[5.8,25.6,0]],[1.25,.65,.5,.35]],
+ ['muscle.biceps_femoris','superficial_muscle','caudal',[[-8.4,38,1.2],[-5.4,32.6,3.5],[-1.6,26,3.4],[.8,19.4,2.2]],[5.4,1.3,.35,.5]],
+ ['muscle.semitendinosus','superficial_muscle','caudal',[[-9.8,37.4,.6],[-9.8,30.4,2],[-6.2,24,1.9],[-1.6,19.2,.8]],[1.7,1.1,.6,.3]],
+ ['muscle.gastrocnemius','superficial_muscle','crus',[[1.2,23.6,1.1],[-1.6,19,2.2],[-4.4,13.8,1.8],[-6,9.8,.9]],[2.4,1.4,.4,.14]],
+ ['muscle.fibularis_longus','superficial_muscle','crus',[[4.3,21.4,1.8],[2.1,15,2.1],[-.9,8.6,1.4]],[.9,.6,.45,.2]],
+ ['muscle.cranial_tibial','superficial_muscle','crus',[[5,21.4,.9],[3.1,14.2,1.4],[.7,7.2,1],[.6,3.8,.4]],[1.3,1,.4,.18]],
+ ['muscle.gluteus_profundus','deep_muscle','deep',[[5.6,41.6,.2],[2.4,42,1],[-.6,41.8,1.1]],[1.3,.6,.5,.4]],
+ ['muscle.piriformis','deep_muscle','deep',[[-4.4,45.4,.4],[-2.6,43.4,1.2],[-1,41.8,1.3]],[1.1,.6,.5,.4]],
+ ['muscle.quadratus_femoris','deep_muscle','deep',[[-7.4,37.4,.2],[-4,38,.9],[-.8,38.6,.9]],[1.1,.7,.6,.6]],
+ ['muscle.vastus_lateralis','deep_muscle','deep',[[.4,38.6,1.2],[2.6,32.4,1.8],[4.6,27,1.4],[5.5,25.4,.6]],[2.4,1,.5,.3]],
+ ['muscle.rectus_femoris','deep_muscle','deep',[[3.2,41.4,.2],[5,34.4,.6],[6,28.4,.5],[5.7,25.6,.2]],[1.3,1.1,.4,.3]],
+ ['muscle.semimembranosus','deep_muscle','deep',[[-8.6,37,.1],[-6.2,30.4,.9],[-1.4,24.2,.6],[2.6,22.6,-.4]],[2.2,1,.5,.35]],
+ ['muscle.adductor','deep_muscle','deep',[[-2.6,37.2,-3],[-.2,31.6,-1.6],[2.2,26.2,-.9]],[2.2,1.1,.5,.4]],
+ ['muscle.lateral_digital_flexor','deep_muscle','deep',[[1.6,20.6,.6],[-.8,14.6,.9],[-3.2,9.2,.5],[-1.2,3.4,-.2],[.6,.4,0]],[1,.8,.3,.15]],
+ ['muscle.popliteus','deep_muscle','deep',[[3.6,23.6,.9],[2.6,21.2,.9],[1.3,19,.4]],[1.1,.5,.5,.4]]];
+for(const [id,layer,c,pts,[w,t,e0,e1]] of MU)add(id,layer,loft(pts,spindle(w,t,e0,e1),40,20),COL[c]);
+
+/* 外觀層：半透明皮毛輪廓 */
+for(const [pts,f] of [
+  [[[ -10,41,0],[-6,36,0],[0,30,0],[3,25,0]],spindle(8.5,5.2,.75,.55,.5)],
+  [[[3.6,24,.4],[.5,15.5,.4],[-3,8,.4]],spindle(3.6,2.7,.75,.5,.6)],
+  [[[-3,8.4,.4],[-1,4,.4],[.6,1.2,.3]],spindle(2,1.9,.85,.8,.6)],
+  [[[-.2,1.4,.2],[2,1,.2],[4,.8,.2]],spindle(1.6,2.1,.8,.6,.6)]])
+  add(null,'surface',loft(pts,f,30,22),COL.fur,{ctx:true,side:T.DoubleSide});
+
+/* 觸診點：從外側插一根小旗 */
+const pinG=new T.Group();scene.add(pinG);
+for(const [id,at] of [['palpation.greater_trochanter',[-1.2,41.6,1.2]],['palpation.patella',[5.8,24.6,.3]],['palpation.calcaneal_tuber',[-6.4,9.8,.6]]]){
+  const top=V(at[0]+1.6,at[1]+1.6,7.2),base=V(...at);
+  const st=new T.Mesh(new T.CylinderGeometry(.09,.09,top.distanceTo(base),6),new T.MeshBasicMaterial({color:COL.pin}));
+  st.position.copy(base.clone().add(top).multiplyScalar(.5));st.quaternion.setFromUnitVectors(V(0,1,0),top.clone().sub(base).normalize());
+  const hd=new T.Mesh(new T.SphereGeometry(.62,18,12),new T.MeshStandardMaterial({color:COL.pin,roughness:.4}));hd.position.copy(top);
+  const dt=new T.Mesh(new T.SphereGeometry(.3,12,8),new T.MeshBasicMaterial({color:COL.pin}));dt.position.copy(base);
+  for(const m of [st,hd,dt]){m.userData={id,layer:'pin',base:COL.pin,pick:true};pinG.add(m);pickables.push(m);(byId[id]=byId[id]||[]).push(m);}}
+
+/* ---------- 狀態與介面 ---------- */
+let active=LI.superficial_muscle,sel=null,glbRoot=null;
+const $=id=>document.getElementById(id);
+$('layers').innerHTML=LAYERS.map((l,i)=>`<button class="layer-btn" data-i="${i}" aria-pressed="false"><i style="background:${l.c}"></i>${l.n}</button>`).join('');
+$('layers').onclick=e=>{const b=e.target.closest('button');if(b){active=+b.dataset.i;applyLayers();}};
+['ghost','pins','labels','hideSchema'].forEach(k=>$(k).onchange=applyLayers);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GROUPS=[['骨骼與關節',k=>/^(bone|joint)\./.test(k)],['淺層肌肉',k=>D[k].layer==='superficial_muscle'],['深層肌肉',k=>D[k].layer==='deep_muscle'],['觸診點',k=>k.startsWith('palpation.')]];
+$('list').innerHTML=GROUPS.map(([n,f])=>`<h3>${n}</h3>`+Object.keys(D).filter(f).map(k=>`<button data-id="${k}">${esc(D[k].name)}</button>`).join('')).join('');
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)select(b.dataset.id,true);};
+
+function layerOf(m){return m.userData.layer;}
+function applyLayers(){
+  document.querySelectorAll('.layer-btn').forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+  const ghost=$('ghost').checked,only=$('labels').checked,hideS=$('hideSchema').checked;
+  const replaced=new Set();if(glbRoot)glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id)replaced.add(o.userData.id);});
+  const style=(m,isSchema)=>{const L=layerOf(m);if(L==='pin'){m.visible=$('pins').checked;m.userData.pickNow=m.visible;return;}
+    const li=LI[L]??LI.skeleton,mat=m.material;let vis=true,op=1,pick=m.userData.pick;
+    if(isSchema&&(hideS||(m.userData.id&&replaced.has(m.userData.id))))vis=false;
+    if(li<active){if(ghost){op=L==='surface'?.04:.11;pick=false;}else vis=false;}
+    else if(L==='surface'){op=.3;}
+    if(m.userData.joint)op=Math.min(op,.5);
+    if(only&&sel&&m.userData.id!==sel&&vis){op=Math.min(op,.12);pick=false;}
+    m.visible=vis;mat.opacity=op;mat.depthWrite=op>.95;m.userData.pickNow=vis&&pick;};
+  schema.children.forEach(m=>style(m,true));pinG.children.forEach(m=>style(m,false));
+  if(glbRoot)glbRoot.traverse(o=>{if(o.isMesh)style(o,false);});
+  const top=LAYERS[active].k;
+  $('hint').textContent=top==='surface'?'外觀層只示意輪廓，點不到結構；請往下切換圖層':'拖曳旋轉・滾輪或雙指縮放・點一下看說明';}
+
+function setHi(id,on){(byId[id]||[]).forEach(m=>{if(m.material.emissive){m.material.emissive.setHex(on?0x2AA3B0:0);m.material.emissiveIntensity=on?.75:0;}});}
+function select(id,focus){
+  if(sel)setHi(sel,false);sel=id;setHi(id,true);
+  document.querySelectorAll('#list button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
+  const L=D[id].layer;if(L&&LI[L]!==undefined)active=LI[L];
+  applyLayers();renderInfo(id);
+  if(focus){const box=new T.Box3();(byId[id]||[]).forEach(m=>box.expandByObject(m));if(!box.isEmpty())tweenTarget(box.getCenter(V()));}}
+const bn=k=>D[k]?D[k].name:k;
+function renderInfo(id){
+  const d=D[id],kind={bone:'骨骼',joint:'關節',muscle:'肌肉',palp:'觸診點'}[d.kind];
+  let h=`<h2>${esc(d.name)}<span class="tag">${kind}</span></h2><p class="alt">${esc(d.alt||'')}${d.aka?'・又稱'+esc(d.aka):''}</p><p>${esc(d.sum)}</p><dl>`;
+  if(d.o)h+=`<dt>起點</dt><dd>${d.o.map(([b,t])=>esc(bn(b))+'：'+esc(t)).join('<br>')}</dd>`;
+  if(d.i)h+=`<dt>止點</dt><dd>${d.i.map(([b,t])=>esc(bn(b))+'：'+esc(t)).join('<br>')}</dd>`;
+  if(d.act)h+=`<dt>作用</dt><dd><ul>${d.act.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></dd>`;
+  if(d.nerve)h+=`<dt>神經支配</dt><dd>${esc(d.nerve)}</dd>`;
+  if(d.land&&d.land.length)h+=`<dt>骨上標記</dt><dd>${d.land.map(([n,p])=>esc(n)+(p?'（摸得到）':'')).join('、')}</dd>`;
+  if(d.bones)h+=`<dt>組成</dt><dd>${d.bones.map(b=>esc(bn(b))).join('、')}</dd>`;
+  if(d.rom)h+=`<dt>活動角度（參考）</dt><dd>${d.rom.map(r=>esc(r[0])+' '+esc(r[1])+'（'+esc(r[2])+'）').join('、')}<br><small>${esc(d.romNote||'')}</small></dd>`;
+  if(d.how)h+=`<dt>怎麼摸</dt><dd>${esc(d.how)}</dd><dd class="safety">${esc(SAFETY)}</dd>`;
+  if(d.target)h+=`<dt>所在骨頭</dt><dd>${esc(bn(d.target))}</dd>`;
+  h+=`</dl><p class="id">資料庫 id：${esc(id)}</p><p class="note">內容是 AI 依文獻起草（draft_ai），待本人核對出處。3D 形狀為示意，不代表真實大小與位置。</p>`;
+  $('info').innerHTML=h;}
+function intro(){$('info').innerHTML=`<h2>點一個結構看看</h2><p>在 3D 畫面點骨頭、肌肉或藍色小旗（觸診點），或從左邊清單選。切換左邊的圖層，可以一層層往裡看。</p><dl><dt>這版驗證什麼</dt><dd>3D 旋轉、分層、點選、與資料庫 id 對接，以及換成真正 3D 模型的流程（下方「載入自己的 3D 模型」）。</dd><dt>還不是什麼</dt><dd>形狀是程式畫的示意幾何，不是解剖精確的模型。</dd></dl>`;}
+
+/* ---------- 視角 ---------- */
+const VIEWS={lat:[0,0,1],cr:[1,0,.15],cd:[-1,0,.15],med:[0,0,-1],dor:[.05,1,.35]};
+let anim=null;
+function tweenTo(dir,tgt){const t0=controls.target.clone(),t1=tgt||t0,dist=camera.position.distanceTo(t0),p0=camera.position.clone(),p1=t1.clone().add(V(...dir).normalize().multiplyScalar(dist));anim={t:0,t0,t1,p0,p1};}
+function tweenTarget(t1){const off=camera.position.clone().sub(controls.target);anim={t:0,t0:controls.target.clone(),t1,p0:camera.position.clone(),p1:t1.clone().add(off)};}
+document.querySelector('.views').onclick=e=>{const b=e.target.closest('button');if(b)tweenTo(VIEWS[b.dataset.v]);};
+
+/* ---------- 點選與滑過 ---------- */
+const ray=new T.Raycaster(),ptr=new T.Vector2();let down=null;
+function hit(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+  const list=pickables.filter(m=>m.userData.pickNow);if(glbRoot)glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id&&o.userData.pickNow)list.push(o);});
+  const hs=ray.intersectObjects(list,false);return hs.length?hs[0].object.userData.id:null;}
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const id=hit(e);if(id&&D[id])select(id,false);}down=null;});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;const id=hit(e);
+  if(id&&D[id]){const r=stage.getBoundingClientRect();tip.hidden=false;tip.textContent=D[id].name;tip.style.left=(e.clientX-r.left)+'px';tip.style.top=(e.clientY-r.top)+'px';renderer.domElement.style.cursor='pointer';}
+  else{tip.hidden=true;renderer.domElement.style.cursor='grab';}});
+renderer.domElement.addEventListener('pointerleave',()=>tip.hidden=true);
+
+/* ---------- 載入 GLB ---------- */
+const ids=Object.keys(D);
+function matchId(name){const n=(name||'').toLowerCase();for(const k of ids){const a=k.replace('.','_'),b=k.replace('.','');if(n===a||n===b||n.startsWith(a+'_')||n.startsWith(a+'0'))return k;}return null;}
+function loadFile(f){const rd=new FileReader();rd.onload=()=>{new T.GLTFLoader().parse(rd.result,'',g=>useGlb(g.scene,f.name),err=>log('讀不到這個檔案：'+err.message));};rd.readAsArrayBuffer(f);}
+function log(t){$('glbLog').hidden=false;$('glbLog').textContent=t;}
+function useGlb(root,fname){
+  if(glbRoot)scene.remove(glbRoot);glbRoot=root;
+  const box=new T.Box3().setFromObject(root),size=box.getSize(V()),c=box.getCenter(V());
+  const s=48/Math.max(size.x,size.y,size.z);root.scale.setScalar(s);root.position.sub(c.multiplyScalar(s)).add(V(2,24,0));
+  const ok=[],other=[];
+  root.traverse(o=>{if(!o.isMesh)return;let id=null;for(let p=o;p&&!id;p=p.parent)id=matchId(p.name);
+    const isNew=!o.userData.base;
+    if(id){const L=D[id].layer||'skeleton';o.userData={id,layer:L,base:0,pick:true};(byId[id]=byId[id]||[]).push(o);ok.push(o.name+' → '+id);}
+    else{o.userData={id:null,layer:'skeleton',base:0,pick:false};other.push(o.name||'(未命名)');}
+    const old=o.material;o.material=new T.MeshStandardMaterial({color:id?(D[id].kind==='muscle'?COL.gluteal:COL.bone):COL.ctx,roughness:.6,transparent:true,map:old&&old.map||null});});
+  scene.add(root);
+  log(`${fname}\n已對接 ${ok.length} 個物件：\n${ok.join('\n')||'（無）'}\n\n未對接（灰色、不能點）${other.length} 個：\n${other.slice(0,40).join('\n')}${other.length>40?'\n…':''}`);
+  $('clearGlb').hidden=false;$('hideSchemaWrap').hidden=false;applyLayers();}
+$('file').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);};
+$('clearGlb').onclick=()=>{if(glbRoot){scene.remove(glbRoot);glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id)byId[o.userData.id]=byId[o.userData.id].filter(m=>m!==o);});glbRoot=null;}$('clearGlb').hidden=true;$('hideSchemaWrap').hidden=true;$('hideSchema').checked=false;$('glbLog').hidden=true;applyLayers();};
+stage.addEventListener('dragover',e=>{e.preventDefault();});
+stage.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){$('glbBox').open=true;loadFile(f);}});
+
+/* ---------- 迴圈 ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+function fitDist(){const f=camera.fov*Math.PI/360;return Math.max(29/Math.tan(f),19/(Math.tan(f)*camera.aspect))*1.04;}
+camera.position.copy(controls.target).add(V(.14,.08,1).normalize().multiplyScalar(fitDist()));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+renderer.setAnimationLoop(()=>{
+  if(anim){anim.t=Math.min(1,anim.t+(reduce?1:.06));const k=1-Math.pow(1-anim.t,3);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.position.lerpVectors(anim.p0,anim.p1,k);if(anim.t>=1)anim=null;}
+  controls.update();renderer.render(scene,camera);});
+applyLayers();intro();
+window.__anat={select,setLayer:i=>{active=i;applyLayers();},tweenTo,useGlb,byId};
+}
+}
+</script>
