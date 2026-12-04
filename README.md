@@ -60,3 +60,8 @@ erDiagram
 ## 姿態關鍵點
 
 `keypoint.name` 目前填的是 DeepLabCut SuperAnimal-Quadruped 的推測名稱，`verified: false`。第 4 週技術驗證時，用實際模型輸出核對後改成 true。
+
+## 雛形
+
+- `prototypes/anatomy-prototype.html`：2D 解剖圖互動雛形（主線）
+- `prototypes/anatomy-3d-prototype.html`：右後肢 3D 技術雛形（Three.js，示意幾何，可載入 GLB）。模型來源與授權見 `docs/anatomy/3d-model-sources.md`
