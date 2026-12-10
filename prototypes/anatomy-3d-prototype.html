@@ -1,4 +1,9 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>柴柴身體地圖 3D</title>
+<meta name="claude:search" content="柴犬右後肢的 3D 解剖互動雛形。可旋轉、縮放，分外觀、淺層肌肉、深層肌肉、骨骼四層，點骨頭或肌肉看起止點、作用與神經。可載入開放授權的骨骼模型或自己的 GLB 檔。類似 3D 解剖圖譜、互動骨骼模型。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -118,10 +123,14 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
       <div class="row">
         <label class="btn" for="file" style="display:inline-flex;align-items:center">選擇 GLB 檔</label>
         <input type="file" id="file" accept=".glb,.gltf" hidden>
+        <button class="btn ghost" data-demo="skel">載入：低多邊形後肢骨架</button>
+        <button class="btn ghost" data-demo="pelvis">載入：真實骨盆掃描</button>
+        <button class="btn ghost" data-demo="femur">載入：真實股骨掃描</button>
         <button class="btn ghost" id="clearGlb" hidden>移除載入的模型</button>
         <label class="chk" id="hideSchemaWrap" hidden><input type="checkbox" id="hideSchema"> 隱藏所有示意幾何</label>
       </div>
       <pre id="glbLog" hidden></pre>
+      <p id="credit" hidden></p>
     </details>
   </div>
 </div>
@@ -335,6 +344,11 @@ renderer.domElement.addEventListener('pointerleave',()=>tip.hidden=true);
 /* ---------- 載入 GLB ---------- */
 const ids=Object.keys(D);
 function matchId(name){const n=(name||'').toLowerCase();for(const k of ids){const a=k.replace('.','_'),b=k.replace('.','');if(n===a||n===b||n.startsWith(a+'_')||n.startsWith(a+'0'))return k;}return null;}
+const DEMO={skel:{urls:['/_blob/d211279b24318d3e7daefb9a6b149523','3d/hindlimb_skeleton_lowpoly.glb'],name:'低多邊形後肢骨架',credit:'模型改編自 “Low-Poly Dog Skeleton” by Henrique Grecov（sketchfab.com/3d-models/low-poly-dog-skeleton-84020a503651456e93efecdded3183e8），CC BY 4.0。已切出右後肢並依骨頭命名。造型經作者簡化，非解剖精確。'},
+  pelvis:{urls:['/_blob/0406771befc5868963961f6df80b63af','3d/os_coxae_risd_30k.glb'],name:'真實骨盆掃描',credit:'模型改編自 “Domestic Dog Pelvis” by RISD Nature Lab（sketchfab.com/3d-models/domestic-dog-pelvis-c21f6a1b65c54321a02cba08294f8341），CC BY 4.0。已減面到 3 萬面；含薦骨，左右髖骨合為一個物件。'},
+  femur:{urls:['/_blob/307144b54aa2308d09d1f21225e09e00','3d/femur_portland.glb'],name:'真實股骨掃描',credit:'模型改編自 “Dog Femur: EOA:2022.90.3” by Portland Museum（sketchfab.com/3d-models/dog-femur-eoa2022903-4db01a28450a4a9993c750cdb9568a91），CC BY 4.0。已轉正長軸、去掉貼圖。'}};
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{const d=DEMO[b.dataset.demo];log('載入中…');
+  const tryLoad=i=>{if(i>=d.urls.length)return log('找不到示範模型檔。');new T.GLTFLoader().load(d.urls[i],g=>{useGlb(g.scene,d.name);$('credit').hidden=false;$('credit').textContent=d.credit;},undefined,()=>tryLoad(i+1));};tryLoad(0);});
 function loadFile(f){const rd=new FileReader();rd.onload=()=>{new T.GLTFLoader().parse(rd.result,'',g=>useGlb(g.scene,f.name),err=>log('讀不到這個檔案：'+err.message));};rd.readAsArrayBuffer(f);}
 function log(t){$('glbLog').hidden=false;$('glbLog').textContent=t;}
 function useGlb(root,fname){
@@ -346,12 +360,13 @@ function useGlb(root,fname){
     const isNew=!o.userData.base;
     if(id){const L=D[id].layer||'skeleton';o.userData={id,layer:L,base:0,pick:true};(byId[id]=byId[id]||[]).push(o);ok.push(o.name+' → '+id);}
     else{o.userData={id:null,layer:'skeleton',base:0,pick:false};other.push(o.name||'(未命名)');}
-    const old=o.material;o.material=new T.MeshStandardMaterial({color:id?(D[id].kind==='muscle'?COL.gluteal:COL.bone):COL.ctx,roughness:.6,transparent:true,map:old&&old.map||null});});
+    if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
+    const old=o.material;o.material=new T.MeshStandardMaterial({color:id?(D[id].kind==='muscle'?COL.gluteal:COL.bone):COL.ctx,roughness:.6,transparent:true,side:T.DoubleSide,map:old&&old.map||null});});
   scene.add(root);
   log(`${fname}\n已對接 ${ok.length} 個物件：\n${ok.join('\n')||'（無）'}\n\n未對接（灰色、不能點）${other.length} 個：\n${other.slice(0,40).join('\n')}${other.length>40?'\n…':''}`);
   $('clearGlb').hidden=false;$('hideSchemaWrap').hidden=false;applyLayers();}
 $('file').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);};
-$('clearGlb').onclick=()=>{if(glbRoot){scene.remove(glbRoot);glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id)byId[o.userData.id]=byId[o.userData.id].filter(m=>m!==o);});glbRoot=null;}$('clearGlb').hidden=true;$('hideSchemaWrap').hidden=true;$('hideSchema').checked=false;$('glbLog').hidden=true;applyLayers();};
+$('clearGlb').onclick=()=>{if(glbRoot){scene.remove(glbRoot);glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id)byId[o.userData.id]=byId[o.userData.id].filter(m=>m!==o);});glbRoot=null;}$('clearGlb').hidden=true;$('credit').hidden=true;$('hideSchemaWrap').hidden=true;$('hideSchema').checked=false;$('glbLog').hidden=true;applyLayers();};
 stage.addEventListener('dragover',e=>{e.preventDefault();});
 stage.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){$('glbBox').open=true;loadFile(f);}});
 
