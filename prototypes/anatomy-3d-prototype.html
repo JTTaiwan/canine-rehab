@@ -83,6 +83,8 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
 .btn.ghost{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .glb pre{font:13px/1.5 var(--f-mono);background:var(--sunken);border-radius:8px;padding:8px 10px;overflow-x:auto;max-height:220px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .glb p{font-size:14px;color:var(--muted);margin:8px 0 0}
+#credit{white-space:pre-line}
+.btn.ghost[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 @media (max-width:1080px){.grid{grid-template-columns:220px minmax(0,1fr)}#info{grid-column:1 / -1}}
 @media (max-width:700px){.badge{display:none}.grid{grid-template-columns:minmax(0,1fr)}.stage{order:-1;height:62vh;min-height:360px}.list{max-height:240px}}
 </style>
@@ -119,13 +121,13 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
   <div class="glb">
     <details id="glbBox">
       <summary>載入自己的 3D 模型（GLB／glTF）</summary>
-      <p>把 Blender 匯出的 .glb 拖進上面的 3D 畫面，或按下面的按鈕。檔案只在你的瀏覽器裡處理，不會上傳。物件名稱照「資料庫 id 把第一個點換成底線」命名，例如 <code>bone_femur</code>、<code>muscle_gluteus_medius</code>，就會接上資料庫內容並取代同名的示意幾何。只載入確認過授權的模型。</p>
+      <p>下面三個按鈕載入開放授權的骨骼模型，已對位到示意圖的座標：真實骨盆和真實股骨可以同時開，會在髖關節接起來；低多邊形骨架是另一套整條後肢，和它們二選一。也可以把 Blender 匯出的 .glb 拖進 3D 畫面，物件名稱照「資料庫 id 把第一個點換成底線」命名（例如 <code>bone_femur</code>），就會接上資料庫內容並取代同名的示意幾何。檔案只在你的瀏覽器裡處理。</p>
       <div class="row">
         <label class="btn" for="file" style="display:inline-flex;align-items:center">選擇 GLB 檔</label>
         <input type="file" id="file" accept=".glb,.gltf" hidden>
-        <button class="btn ghost" data-demo="skel">載入：低多邊形後肢骨架</button>
-        <button class="btn ghost" data-demo="pelvis">載入：真實骨盆掃描</button>
-        <button class="btn ghost" data-demo="femur">載入：真實股骨掃描</button>
+        <button class="btn ghost" data-demo="skel" aria-pressed="false">低多邊形後肢骨架</button>
+        <button class="btn ghost" data-demo="pelvis" aria-pressed="false">真實骨盆掃描</button>
+        <button class="btn ghost" data-demo="femur" aria-pressed="false">真實股骨掃描</button>
         <button class="btn ghost" id="clearGlb" hidden>移除載入的模型</button>
         <label class="chk" id="hideSchemaWrap" hidden><input type="checkbox" id="hideSchema"> 隱藏所有示意幾何</label>
       </div>
@@ -224,7 +226,7 @@ add('bone.tarsus',B,ell([-6,9.6,.4],[.75,.75,.7]),COL.bone);
 for(const [id,c,r] of [['joint.coxofemoral',[0,40,.1],1.9],['joint.stifle',[3.9,23,.1],1.7]]){
   const m=add(id,B,ell(c,[r,r,r]),COL.joint);m.material.opacity=.5;m.material.depthWrite=false;m.userData.joint=true;}
 /* 參考用：薦骨、腰椎、尾椎（灰色、不能點） */
-{const ctx=(g)=>add(null,B,g,COL.ctx,{ctx:true});
+{const ctx=(g)=>{const m=add(null,B,g,COL.ctx,{ctx:true});m.userData.ctxFor='bone.os_coxae';return m;};
  ctx(loft([[-6,46.6,-4.6],[0,47.6,-4.6],[5,48.4,-4.6]],()=>[1.6,1.4]));
  for(let i=0;i<4;i++)ctx(ell([8+i*3.4,49+i*.25,-4.6],[1.4,1.25,1.25]));
  for(let i=0;i<5;i++)ctx(ell([-8-i*2.3,46.2-i*.55,-4.6],[1,.75-.08*i,.75-.08*i]));}
@@ -270,7 +272,7 @@ for(const [id,at] of [['palpation.greater_trochanter',[-1.2,41.6,1.2]],['palpati
   for(const m of [st,hd,dt]){m.userData={id,layer:'pin',base:COL.pin,pick:true};pinG.add(m);pickables.push(m);(byId[id]=byId[id]||[]).push(m);}}
 
 /* ---------- 狀態與介面 ---------- */
-let active=LI.superficial_muscle,sel=null,glbRoot=null;
+let active=LI.superficial_muscle,sel=null;const roots={};const eachRoot=f=>Object.values(roots).forEach(f);
 const $=id=>document.getElementById(id);
 $('layers').innerHTML=LAYERS.map((l,i)=>`<button class="layer-btn" data-i="${i}" aria-pressed="false"><i style="background:${l.c}"></i>${l.n}</button>`).join('');
 $('layers').onclick=e=>{const b=e.target.closest('button');if(b){active=+b.dataset.i;applyLayers();}};
@@ -284,17 +286,17 @@ function layerOf(m){return m.userData.layer;}
 function applyLayers(){
   document.querySelectorAll('.layer-btn').forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
   const ghost=$('ghost').checked,only=$('labels').checked,hideS=$('hideSchema').checked;
-  const replaced=new Set();if(glbRoot)glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id)replaced.add(o.userData.id);});
+  const replaced=new Set();eachRoot(r=>r.traverse(o=>{if(o.isMesh&&o.userData.id)replaced.add(o.userData.id);}));
   const style=(m,isSchema)=>{const L=layerOf(m);if(L==='pin'){m.visible=$('pins').checked;m.userData.pickNow=m.visible;return;}
     const li=LI[L]??LI.skeleton,mat=m.material;let vis=true,op=1,pick=m.userData.pick;
-    if(isSchema&&(hideS||(m.userData.id&&replaced.has(m.userData.id))))vis=false;
+    if(isSchema&&(hideS||(m.userData.id&&replaced.has(m.userData.id))||(m.userData.ctxFor&&replaced.has(m.userData.ctxFor))))vis=false;
     if(li<active){if(ghost){op=L==='surface'?.04:.11;pick=false;}else vis=false;}
     else if(L==='surface'){op=.3;}
     if(m.userData.joint)op=Math.min(op,.5);
     if(only&&sel&&m.userData.id!==sel&&vis){op=Math.min(op,.12);pick=false;}
     m.visible=vis;mat.opacity=op;mat.depthWrite=op>.95;m.userData.pickNow=vis&&pick;};
   schema.children.forEach(m=>style(m,true));pinG.children.forEach(m=>style(m,false));
-  if(glbRoot)glbRoot.traverse(o=>{if(o.isMesh)style(o,false);});
+  eachRoot(r=>r.traverse(o=>{if(o.isMesh)style(o,false);}));
   const top=LAYERS[active].k;
   $('hint').textContent=top==='surface'?'外觀層只示意輪廓，點不到結構；請往下切換圖層':'拖曳旋轉・滾輪或雙指縮放・點一下看說明';}
 
@@ -332,7 +334,7 @@ document.querySelector('.views').onclick=e=>{const b=e.target.closest('button');
 /* ---------- 點選與滑過 ---------- */
 const ray=new T.Raycaster(),ptr=new T.Vector2();let down=null;
 function hit(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
-  const list=pickables.filter(m=>m.userData.pickNow);if(glbRoot)glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id&&o.userData.pickNow)list.push(o);});
+  const list=pickables.filter(m=>m.userData.pickNow);eachRoot(r=>r.traverse(o=>{if(o.isMesh&&o.userData.id&&o.userData.pickNow)list.push(o);}));
   const hs=ray.intersectObjects(list,false);return hs.length?hs[0].object.userData.id:null;}
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){const id=hit(e);if(id&&D[id])select(id,false);}down=null;});
@@ -344,29 +346,35 @@ renderer.domElement.addEventListener('pointerleave',()=>tip.hidden=true);
 /* ---------- 載入 GLB ---------- */
 const ids=Object.keys(D);
 function matchId(name){const n=(name||'').toLowerCase();for(const k of ids){const a=k.replace('.','_'),b=k.replace('.','');if(n===a||n===b||n.startsWith(a+'_')||n.startsWith(a+'0'))return k;}return null;}
-const DEMO={skel:{urls:['/_blob/d211279b24318d3e7daefb9a6b149523','3d/hindlimb_skeleton_lowpoly.glb'],name:'低多邊形後肢骨架',credit:'模型改編自 “Low-Poly Dog Skeleton” by Henrique Grecov（sketchfab.com/3d-models/low-poly-dog-skeleton-84020a503651456e93efecdded3183e8），CC BY 4.0。已切出右後肢並依骨頭命名。造型經作者簡化，非解剖精確。'},
-  pelvis:{urls:['/_blob/0406771befc5868963961f6df80b63af','3d/os_coxae_risd_30k.glb'],name:'真實骨盆掃描',credit:'模型改編自 “Domestic Dog Pelvis” by RISD Nature Lab（sketchfab.com/3d-models/domestic-dog-pelvis-c21f6a1b65c54321a02cba08294f8341），CC BY 4.0。已減面到 3 萬面；含薦骨，左右髖骨合為一個物件。'},
-  femur:{urls:['/_blob/307144b54aa2308d09d1f21225e09e00','3d/femur_portland.glb'],name:'真實股骨掃描',credit:'模型改編自 “Dog Femur: EOA:2022.90.3” by Portland Museum（sketchfab.com/3d-models/dog-femur-eoa2022903-4db01a28450a4a9993c750cdb9568a91），CC BY 4.0。已轉正長軸、去掉貼圖。'}};
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{const d=DEMO[b.dataset.demo];log('載入中…');
-  const tryLoad=i=>{if(i>=d.urls.length)return log('找不到示範模型檔。');new T.GLTFLoader().load(d.urls[i],g=>{useGlb(g.scene,d.name);$('credit').hidden=false;$('credit').textContent=d.credit;},undefined,()=>tryLoad(i+1));};tryLoad(0);});
-function loadFile(f){const rd=new FileReader();rd.onload=()=>{new T.GLTFLoader().parse(rd.result,'',g=>useGlb(g.scene,f.name),err=>log('讀不到這個檔案：'+err.message));};rd.readAsArrayBuffer(f);}
+const DEMO={skel:{urls:['/_blob/9b632e965ea34e0babdd2e2641dc0da1','3d/hindlimb_skeleton_lowpoly.glb'],name:'低多邊形後肢骨架',credit:'“Low-Poly Dog Skeleton” by Henrique Grecov（sketchfab.com/3d-models/low-poly-dog-skeleton-84020a503651456e93efecdded3183e8），CC BY 4.0。經修改：切出右後肢、依骨頭命名、縮放對位。造型經作者簡化，非解剖精確。'},
+  pelvis:{urls:['/_blob/1098baedcebe3051e6d15703ac73e375','3d/os_coxae_risd.glb'],name:'真實骨盆掃描',credit:'“Domestic Dog Pelvis” by RISD Nature Lab（sketchfab.com/3d-models/domestic-dog-pelvis-c21f6a1b65c54321a02cba08294f8341），CC BY 4.0。經修改：減面到 3 萬面、轉到站姿方向並對位到髖關節。含薦骨。'},
+  femur:{urls:['/_blob/c9e7ad08d1ef5a7efc20f4849a52ea22','3d/femur_portland.glb'],name:'真實股骨掃描',credit:'“Dog Femur: EOA:2022.90.3” by Portland Museum（sketchfab.com/3d-models/dog-femur-eoa2022903-4db01a28450a4a9993c750cdb9568a91），CC BY 4.0。經修改：原件為左股骨，已鏡像成右側、轉到站姿方向並對位到髖、膝。'}};
+const EXCL={skel:['pelvis','femur'],pelvis:['skel'],femur:['skel']};
+function credits(){const t=Object.keys(roots).filter(k=>DEMO[k]).map(k=>DEMO[k].credit);$('credit').hidden=!t.length;$('credit').textContent=t.join('\n');}
+function syncBtns(){document.querySelectorAll('[data-demo]').forEach(b=>b.setAttribute('aria-pressed',!!roots[b.dataset.demo]));const any=Object.keys(roots).length>0;$('clearGlb').hidden=!any;$('hideSchemaWrap').hidden=!any;}
+function dropRoot(k){const r=roots[k];if(!r)return;scene.remove(r);r.traverse(o=>{if(o.isMesh&&o.userData.id)byId[o.userData.id]=byId[o.userData.id].filter(m=>m!==o);});delete roots[k];}
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{const k=b.dataset.demo,d=DEMO[k];
+  if(roots[k]){dropRoot(k);credits();syncBtns();applyLayers();return;}
+  log('載入中…');
+  const tryLoad=i=>{if(i>=d.urls.length)return log('找不到示範模型檔。');new T.GLTFLoader().load(d.urls[i],g=>{EXCL[k].forEach(dropRoot);useGlb(g.scene,d.name,k,true);credits();},undefined,()=>tryLoad(i+1));};tryLoad(0);});
+function loadFile(f){const rd=new FileReader();rd.onload=()=>{new T.GLTFLoader().parse(rd.result,'',g=>useGlb(g.scene,f.name,'file',false),err=>log('讀不到這個檔案：'+err.message));};rd.readAsArrayBuffer(f);}
 function log(t){$('glbLog').hidden=false;$('glbLog').textContent=t;}
-function useGlb(root,fname){
-  if(glbRoot)scene.remove(glbRoot);glbRoot=root;
-  const box=new T.Box3().setFromObject(root),size=box.getSize(V()),c=box.getCenter(V());
-  const s=48/Math.max(size.x,size.y,size.z);root.scale.setScalar(s);root.position.sub(c.multiplyScalar(s)).add(V(2,24,0));
+/* registered=true：模型已用 Blender／腳本對位到示意座標（公分、x 朝頭、y 朝上、z 朝外側），原位放入；否則自動縮放置中 */
+function useGlb(root,fname,key,registered){
+  dropRoot(key);roots[key]=root;
+  if(!registered){const box=new T.Box3().setFromObject(root),size=box.getSize(V()),c=box.getCenter(V());
+    const s=48/Math.max(size.x,size.y,size.z);root.scale.setScalar(s);root.position.sub(c.multiplyScalar(s)).add(V(2,24,0));}
   const ok=[],other=[];
   root.traverse(o=>{if(!o.isMesh)return;let id=null;for(let p=o;p&&!id;p=p.parent)id=matchId(p.name);
-    const isNew=!o.userData.base;
     if(id){const L=D[id].layer||'skeleton';o.userData={id,layer:L,base:0,pick:true};(byId[id]=byId[id]||[]).push(o);ok.push(o.name+' → '+id);}
     else{o.userData={id:null,layer:'skeleton',base:0,pick:false};other.push(o.name||'(未命名)');}
     if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
     const old=o.material;o.material=new T.MeshStandardMaterial({color:id?(D[id].kind==='muscle'?COL.gluteal:COL.bone):COL.ctx,roughness:.6,transparent:true,side:T.DoubleSide,map:old&&old.map||null});});
   scene.add(root);
-  log(`${fname}\n已對接 ${ok.length} 個物件：\n${ok.join('\n')||'（無）'}\n\n未對接（灰色、不能點）${other.length} 個：\n${other.slice(0,40).join('\n')}${other.length>40?'\n…':''}`);
-  $('clearGlb').hidden=false;$('hideSchemaWrap').hidden=false;applyLayers();}
+  log(`${fname}${registered?'（已對位）':'（自動縮放置中）'}\n已對接 ${ok.length} 個物件：\n${ok.join('\n')||'（無）'}\n\n未對接（灰色、不能點）${other.length} 個：\n${other.slice(0,40).join('\n')}${other.length>40?'\n…':''}`);
+  syncBtns();applyLayers();}
 $('file').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);};
-$('clearGlb').onclick=()=>{if(glbRoot){scene.remove(glbRoot);glbRoot.traverse(o=>{if(o.isMesh&&o.userData.id)byId[o.userData.id]=byId[o.userData.id].filter(m=>m!==o);});glbRoot=null;}$('clearGlb').hidden=true;$('credit').hidden=true;$('hideSchemaWrap').hidden=true;$('hideSchema').checked=false;$('glbLog').hidden=true;applyLayers();};
+$('clearGlb').onclick=()=>{Object.keys(roots).forEach(dropRoot);credits();syncBtns();$('hideSchema').checked=false;$('glbLog').hidden=true;applyLayers();};
 stage.addEventListener('dragover',e=>{e.preventDefault();});
 stage.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){$('glbBox').open=true;loadFile(f);}});
 
