@@ -44,10 +44,13 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
 .grid{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;gap:14px;align-items:start}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
 .label{font-size:13px;color:var(--muted);font-weight:700;margin:0 0 8px}
-.layers{display:grid;gap:6px;margin-bottom:12px}
-.layer-btn{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.layers{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:calc(100% - 20px)}
+.layer-btn{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px 6px 8px;cursor:pointer;min-height:40px;font-size:14px}
+.layer-btn i::after{content:"";display:block}
+.layer-btn[aria-pressed="false"] i{opacity:.25}
+.layer-btn:hover{border-color:var(--accent)}
 .layer-btn i{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.2)}
-.layer-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.layer-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:700}
 .chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--accent)}
 .list{max-height:330px;overflow:auto;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
@@ -57,9 +60,6 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
 .list button[aria-current="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .stage{position:relative;height:min(72vh,680px);min-height:420px;border-radius:14px;border:1px solid var(--line);background:var(--scene-bg);overflow:hidden;touch-action:none}
 .stage canvas{display:block;width:100%;height:100%}
-.views{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
-.views button{border:0;background:transparent;border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;color:var(--muted);min-height:32px}
-.views button:hover{color:var(--ink);background:var(--sunken)}
 .hint{position:absolute;left:10px;bottom:10px;font-size:13px;color:var(--muted);background:var(--surface);padding:4px 10px;border-radius:999px;border:1px solid var(--line);max-width:calc(100% - 20px)}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:3px 9px;border-radius:6px;white-space:nowrap;transform:translate(12px,-120%)}
 .badge{position:absolute;left:10px;top:10px;font-size:13px;background:var(--warn-bg);color:var(--warn);padding:4px 10px;border-radius:999px;font-weight:700}
@@ -97,9 +97,8 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
 
   <div class="grid">
     <aside class="panel" aria-label="圖層與結構">
-      <p class="label">看到哪一層</p>
-      <div class="layers" id="layers"></div>
-      <label class="chk"><input type="checkbox" id="ghost" checked> 上面的圖層半透明</label>
+      <p class="label">顯示選項</p>
+      <label class="chk"><input type="checkbox" id="ghost" checked> 外層半透明，可點到內層</label>
       <label class="chk"><input type="checkbox" id="pins" checked> 顯示觸診點</label>
       <label class="chk"><input type="checkbox" id="labels"> 只看已選的結構</label>
       <div class="list" id="list"></div>
@@ -108,9 +107,7 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--muted);letter-
     <div class="stage" id="stage">
       <div class="loading" id="loading">正在載入 3D 引擎…</div>
       <span class="badge">示意・非解剖精確</span>
-      <div class="views" role="group" aria-label="視角">
-        <button data-v="lat">外側</button><button data-v="cr">前面</button><button data-v="cd">後面</button><button data-v="med">內側</button><button data-v="dor">上面</button>
-      </div>
+      <div class="layers" id="layers" role="group" aria-label="顯示哪些圖層（可多選）"></div>
       <div class="hint" id="hint">拖曳旋轉・滾輪或雙指縮放・點一下看說明</div>
       <div class="tip" id="tip" hidden></div>
     </div>
@@ -147,10 +144,10 @@ const D={"bone.os_coxae":{"kind":"bone","layer":"skeleton","name":"髖骨","alt"
 ;
 const SAFETY='只用輕柔的力道認識位置，不要按壓或推動。狗狗如果閃躲、回頭或發出聲音就停止，並告訴獸醫。';
 const LAYERS=[
-  {k:'surface',n:'外觀（皮毛輪廓）',c:'#D98A3D'},
+  {k:'surface',n:'外觀',c:'#D98A3D'},
   {k:'superficial_muscle',n:'淺層肌肉',c:'#C85A60'},
   {k:'deep_muscle',n:'深層肌肉',c:'#93404F'},
-  {k:'skeleton',n:'骨骼與關節',c:'#EDE3CC'}];
+  {k:'skeleton',n:'骨骼',c:'#EDE3CC'}];
 const LI=Object.fromEntries(LAYERS.map((l,i)=>[l.k,i]));
 const COL={bone:0xEDE3CC,joint:0x7FA7B0,gluteal:0xC85A60,caudal:0xB04A5C,cranial:0xD87766,crus:0xBF6470,deep:0x93404F,fur:0xD98A3D,ctx:0xB8C2C1,pin:0x1E6B74};
 
@@ -272,10 +269,10 @@ for(const [id,at] of [['palpation.greater_trochanter',[-1.2,41.6,1.2]],['palpati
   for(const m of [st,hd,dt]){m.userData={id,layer:'pin',base:COL.pin,pick:true};pinG.add(m);pickables.push(m);(byId[id]=byId[id]||[]).push(m);}}
 
 /* ---------- 狀態與介面 ---------- */
-let active=LI.superficial_muscle,sel=null;const roots={};const eachRoot=f=>Object.values(roots).forEach(f);
+const shown=new Set([LI.superficial_muscle,LI.skeleton]);let sel=null;const roots={};const eachRoot=f=>Object.values(roots).forEach(f);
 const $=id=>document.getElementById(id);
 $('layers').innerHTML=LAYERS.map((l,i)=>`<button class="layer-btn" data-i="${i}" aria-pressed="false"><i style="background:${l.c}"></i>${l.n}</button>`).join('');
-$('layers').onclick=e=>{const b=e.target.closest('button');if(b){active=+b.dataset.i;applyLayers();}};
+$('layers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;shown.has(i)?shown.delete(i):shown.add(i);applyLayers();};
 ['ghost','pins','labels','hideSchema'].forEach(k=>$(k).onchange=applyLayers);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GROUPS=[['骨骼與關節',k=>/^(bone|joint)\./.test(k)],['淺層肌肉',k=>D[k].layer==='superficial_muscle'],['深層肌肉',k=>D[k].layer==='deep_muscle'],['觸診點',k=>k.startsWith('palpation.')]];
@@ -284,27 +281,28 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(b)select(b.dataset.i
 
 function layerOf(m){return m.userData.layer;}
 function applyLayers(){
-  document.querySelectorAll('.layer-btn').forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+  document.querySelectorAll('.layer-btn').forEach((b,i)=>b.setAttribute('aria-pressed',shown.has(i)));
+  const deepest=Math.max(-1,...shown);
   const ghost=$('ghost').checked,only=$('labels').checked,hideS=$('hideSchema').checked;
   const replaced=new Set();eachRoot(r=>r.traverse(o=>{if(o.isMesh&&o.userData.id)replaced.add(o.userData.id);}));
   const style=(m,isSchema)=>{const L=layerOf(m);if(L==='pin'){m.visible=$('pins').checked;m.userData.pickNow=m.visible;return;}
     const li=LI[L]??LI.skeleton,mat=m.material;let vis=true,op=1,pick=m.userData.pick;
     if(isSchema&&(hideS||(m.userData.id&&replaced.has(m.userData.id))||(m.userData.ctxFor&&replaced.has(m.userData.ctxFor))))vis=false;
-    if(li<active){if(ghost){op=L==='surface'?.04:.11;pick=false;}else vis=false;}
-    else if(L==='surface'){op=.3;}
+    if(!shown.has(li))vis=false;
+    else if(L==='surface'){op=deepest>li?.06:.3;pick=false;}
+    else if(ghost&&li<deepest){op=.13;pick=false;}
     if(m.userData.joint)op=Math.min(op,.5);
     if(only&&sel&&m.userData.id!==sel&&vis){op=Math.min(op,.12);pick=false;}
     m.visible=vis;mat.opacity=op;mat.depthWrite=op>.95;m.userData.pickNow=vis&&pick;};
   schema.children.forEach(m=>style(m,true));pinG.children.forEach(m=>style(m,false));
   eachRoot(r=>r.traverse(o=>{if(o.isMesh)style(o,false);}));
-  const top=LAYERS[active].k;
-  $('hint').textContent=top==='surface'?'外觀層只示意輪廓，點不到結構；請往下切換圖層':'拖曳旋轉・滾輪或雙指縮放・點一下看說明';}
+  $('hint').textContent=!shown.size?'四個圖層都關掉了，請在右上角打開至少一層':(shown.size===1&&shown.has(LI.surface))?'外觀層只示意輪廓，點不到結構；請打開其他圖層':'拖曳旋轉・滾輪或雙指縮放・點一下看說明';}
 
 function setHi(id,on){(byId[id]||[]).forEach(m=>{if(m.material.emissive){m.material.emissive.setHex(on?0x2AA3B0:0);m.material.emissiveIntensity=on?.75:0;}});}
 function select(id,focus){
   if(sel)setHi(sel,false);sel=id;setHi(id,true);
   document.querySelectorAll('#list button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
-  const L=D[id].layer;if(L&&LI[L]!==undefined)active=LI[L];
+  const L=D[id].layer;if(L&&LI[L]!==undefined)shown.add(LI[L]);
   applyLayers();renderInfo(id);
   if(focus){const box=new T.Box3();(byId[id]||[]).forEach(m=>box.expandByObject(m));if(!box.isEmpty())tweenTarget(box.getCenter(V()));}}
 const bn=k=>D[k]?D[k].name:k;
@@ -322,14 +320,13 @@ function renderInfo(id){
   if(d.target)h+=`<dt>所在骨頭</dt><dd>${esc(bn(d.target))}</dd>`;
   h+=`</dl><p class="id">資料庫 id：${esc(id)}</p><p class="note">內容是 AI 依文獻起草（draft_ai），待本人核對出處。3D 形狀為示意，不代表真實大小與位置。</p>`;
   $('info').innerHTML=h;}
-function intro(){$('info').innerHTML=`<h2>點一個結構看看</h2><p>在 3D 畫面點骨頭、肌肉或藍色小旗（觸診點），或從左邊清單選。切換左邊的圖層，可以一層層往裡看。</p><dl><dt>這版驗證什麼</dt><dd>3D 旋轉、分層、點選、與資料庫 id 對接，以及換成真正 3D 模型的流程（下方「載入自己的 3D 模型」）。</dd><dt>還不是什麼</dt><dd>形狀是程式畫的示意幾何，不是解剖精確的模型。</dd></dl>`;}
+function intro(){$('info').innerHTML=`<h2>點一個結構看看</h2><p>在 3D 畫面點骨頭、肌肉或藍色小旗（觸診點），或從左邊清單選。右上角四個圖層可以各自開關，任意組合，例如只看骨骼，或骨骼加深層肌肉。</p><dl><dt>這版驗證什麼</dt><dd>3D 旋轉、分層、點選、與資料庫 id 對接，以及換成真正 3D 模型的流程（下方「載入自己的 3D 模型」）。</dd><dt>還不是什麼</dt><dd>形狀是程式畫的示意幾何，不是解剖精確的模型。</dd></dl>`;}
 
 /* ---------- 視角 ---------- */
 const VIEWS={lat:[0,0,1],cr:[1,0,.15],cd:[-1,0,.15],med:[0,0,-1],dor:[.05,1,.35]};
 let anim=null;
 function tweenTo(dir,tgt){const t0=controls.target.clone(),t1=tgt||t0,dist=camera.position.distanceTo(t0),p0=camera.position.clone(),p1=t1.clone().add(V(...dir).normalize().multiplyScalar(dist));anim={t:0,t0,t1,p0,p1};}
 function tweenTarget(t1){const off=camera.position.clone().sub(controls.target);anim={t:0,t0:controls.target.clone(),t1,p0:camera.position.clone(),p1:t1.clone().add(off)};}
-document.querySelector('.views').onclick=e=>{const b=e.target.closest('button');if(b)tweenTo(VIEWS[b.dataset.v]);};
 
 /* ---------- 點選與滑過 ---------- */
 const ray=new T.Raycaster(),ptr=new T.Vector2();let down=null;
@@ -388,7 +385,7 @@ renderer.setAnimationLoop(()=>{
   if(anim){anim.t=Math.min(1,anim.t+(reduce?1:.06));const k=1-Math.pow(1-anim.t,3);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.position.lerpVectors(anim.p0,anim.p1,k);if(anim.t>=1)anim=null;}
   controls.update();renderer.render(scene,camera);});
 applyLayers();intro();
-window.__anat={select,setLayer:i=>{active=i;applyLayers();},tweenTo,useGlb,byId};
+window.__anat={select,setLayers:a=>{shown.clear();a.forEach(i=>shown.add(i));applyLayers();},tweenTo,useGlb,byId};
 }
 }
 </script>
